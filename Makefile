@@ -13,3 +13,8 @@ bin:
 clean:
 	rm -rf bin
 	lake clean
+
+nocache:
+	lake build --no-cache c0c
+	cp .lake/build/bin/c0c bin/c0c
+	chmod +x bin/c0c
