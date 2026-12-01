@@ -988,6 +988,14 @@ decreasing_by
     | omega
     | (have := C0VC.TypedAst.Stm.sizeOf_peelInvariants_le body; omega)
 
+/-- A function contract holds only `@requires` and `@ensures`. -/
+def tcContractPlacement (f : C0VC.TypedAst.FunctionDef) : Except String Unit :=
+  f.annotations.forM fun
+    | .asserts e => .error (locateError e.span "@assert can only appear in a function body")
+    | .loopInvariant e =>
+        .error (locateError e.span "@loop_invariant must directly follow a loop header, as in `while (c) //@loop_invariant I; { ... }`")
+    | _ => .ok ()
+
 def tcProgramOrdered
     (structs : List (String × List Field))
     (fenv : FEnv)
@@ -1008,6 +1016,7 @@ def tcProgramOrdered
     ([], {})
   let merged := mergeDeclarations typedRev.reverse
   merged.forM tcEnsuresNotAssigned
+  merged.forM tcContractPlacement
   merged.forM fun f => f.body.forM tcAnnotationPlacement
   .ok merged
 
