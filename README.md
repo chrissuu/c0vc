@@ -17,9 +17,11 @@ This project is built with Lean 4 and Lake. Install Lean using
 [`elan`](https://github.com/leanprover/elan), then build the compiler:
 
 ```sh
-lake update
 lake build c0vc
 ```
+
+The compiler is `.lake/build/bin/c0vc`. It embeds its C runtime, so it can be
+copied anywhere on `PATH`. Run `c0vc --help` for the options.
 
 ### C0 Syntax Highlighting
 Consider installing the C0 syntax highlighting Visual Studio Code extension, available [here](https://marketplace.visualstudio.com/items?itemName=15122staff.c0-lsp).
