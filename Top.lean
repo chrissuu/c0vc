@@ -12,8 +12,12 @@ inductive EmitTarget where
   | boole
 deriving Repr, BEq
 
+def version : String := "0.1.0"
+
 structure CliConfig where
   infile        : Option String := none
+  help          : Bool := false
+  showVersion   : Bool := false
   typecheckOnly : Bool := false
   emit          : EmitTarget := .llvm
   optLevel      : Nat := 1
@@ -40,7 +44,7 @@ structure CliConfig where
 
 private def usage : String :=
   String.intercalate "\n"
-    [ "usage: bin/c0vc [options] infile.c0"
+    [ "usage: c0vc [options] infile.c0"
     , ""
     , "  --emit=llvm|exe|boole  output to produce (default: llvm)"
     , "  -o FILE                write the output to FILE"
@@ -49,6 +53,8 @@ private def usage : String :=
     , "  -O LEVEL, --opt=LEVEL  optimization level for --emit=exe, 0-3 (default: 1)"
     , "  --unsafe               omit runtime safety checks (LLVM)"
     , "  -d, --dyn-check        check contracts at run time (LLVM), like cc0 -d"
+    , "  -h, --help             show this help"
+    , "  --version              show the version"
     , ""
     , "verification (StrataBoole):"
     , "  --verify               verify the program and report failed obligations"
@@ -117,6 +123,9 @@ private def typedefAliases (program : C0VC.Ast.Program) : List String :=
 
 private def parseArgs : List String → CliConfig → Except String CliConfig
   | [], cfg => .ok cfg
+  | "-h" :: rest, cfg => parseArgs rest { cfg with help := true }
+  | "--help" :: rest, cfg => parseArgs rest { cfg with help := true }
+  | "--version" :: rest, cfg => parseArgs rest { cfg with showVersion := true }
   | "-t" :: rest, cfg => parseArgs rest { cfg with typecheckOnly := true }
   | "--typecheck-only" :: rest, cfg => parseArgs rest { cfg with typecheckOnly := true }
   | "--unsafe" :: rest, cfg => parseArgs rest { cfg with unsafeMode := true }
@@ -228,24 +237,8 @@ private def runVerifier (cfg : CliConfig) (infile : String) (program : C0VC.Stra
   IO.println s!"{infile}: {proved} of {outcomes.size} proof obligations verified"
   return if failures.isEmpty then 0 else 1
 
-/--
-The C runtime linked into executables: `$C0VC_RUNTIME` if set, otherwise
-`rt/c0vc.c` next to the compiler checkout, found from the executable's location
-(`bin/c0vc` or `.lake/build/bin/c0vc`), otherwise relative to the current
-directory.
--/
-private def findRuntime : IO (Option String) := do
-  if let some path ← IO.getEnv "C0VC_RUNTIME" then
-    return some path
-  let binDir := (← IO.appPath).parent.getD "."
-  let candidates : List System.FilePath :=
-    [ binDir / ".." / "rt" / "c0vc.c"
-    , binDir / ".." / ".." / ".." / "rt" / "c0vc.c"
-    , "rt" / "c0vc.c" ]
-  for candidate in candidates do
-    if ← candidate.pathExists then
-      return some candidate.toString
-  return none
+/-- The C runtime linked into executables, embedded so the binary works anywhere. -/
+private def runtimeSource : String := include_str "rt" / "c0vc.c"
 
 /-- The C compiler for --emit=exe, as a command and leading arguments: `$CC`
 (split on spaces, as make does), else the first clang on PATH. -/
@@ -263,19 +256,29 @@ private def findCC : IO (Option (String × Array String)) := do
         return some (candidate.toString, #[])
   return none
 
-def main (args : List String) : IO UInt32 := do
+private def compile (args : List String) : IO UInt32 := do
   let cfgE := parseArgs args {}
   let cfg ← match cfgE with
     | .error err =>
         IO.eprintln s!"{err}\n{usage}"
         return 1
     | .ok cfg => pure cfg
+  if cfg.help then
+    IO.println usage
+    return 0
+  if cfg.showVersion then
+    IO.println s!"c0vc {version}"
+    return 0
 
   let infile ← match cfg.infile with
     | none =>
         IO.eprintln usage
         return 1
     | some file => pure file
+  for file in infile :: cfg.libs do
+    if !(← System.FilePath.pathExists file) then
+      IO.eprintln s!"{file}: no such file"
+      return 1
 
   let cfg := if cfg.verify then { cfg with emit := .boole } else cfg
   match ← (runFrontend cfg infile).run with
@@ -299,18 +302,39 @@ def main (args : List String) : IO UInt32 := do
       let exe := outputPath cfg infile ".exe"
       let ll := exe ++ ".tmp.ll"
       C0VC.LLVM.EmitLlvm.run llvmIR ll
+      -- `$C0VC_RUNTIME` overrides the embedded runtime, for runtime development.
+      let rt := exe ++ ".rt.c"
       let runtimeArgs ←
         if cfg.devNoRuntime then
           pure #[]
         else
-          let some runtime ← findRuntime
-            | IO.eprintln "cannot find the c0vc runtime rt/c0vc.c; set C0VC_RUNTIME to its path"
-              return 1
+          let runtime ← match ← IO.getEnv "C0VC_RUNTIME" with
+            | some path => pure path
+            | none => do IO.FS.writeFile rt runtimeSource; pure rt
           pure (if cfg.libs.isEmpty then #[runtime] else #["-DC0VC_WITH_15411_LIB", runtime])
       let out ← IO.Process.output
         { cmd := cc, args := ccArgs ++ #[s!"-O{cfg.optLevel}", ll] ++ runtimeArgs ++ #["-o", exe] }
       IO.FS.removeFile ll
+      if ← System.FilePath.pathExists rt then
+        IO.FS.removeFile rt
       if out.exitCode != 0 then
         IO.eprintln out.stderr
         return 1
       return 0
+
+/-- Sets the stack size, in bytes, of threads Lean starts after this call. -/
+@[extern "lean_internal_set_thread_stack_size"]
+opaque setThreadStackSize (size : USize) : BaseIO Unit
+
+/--
+Deeply nested programs recurse deeply in every pass, so the compiler runs on a
+thread with a 1 GB stack. Only the pages actually used are allocated.
+-/
+def main (args : List String) : IO UInt32 := do
+  setThreadStackSize (1024 * 1024 * 1024)
+  let task ← IO.asTask (prio := .dedicated) do
+    try compile args
+    catch e =>
+      IO.eprintln s!"c0vc: {e}"
+      pure 1
+  IO.ofExcept task.get
