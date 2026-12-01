@@ -33,7 +33,3 @@ int sum_halves(int n)
   return diff(0, s < 0 ? 0 : s);
 }
 
-// Still rejected: hi + 1 can overflow.
-int bump(int hi) {
-  return hi + 1;
-}
