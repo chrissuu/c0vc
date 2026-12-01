@@ -130,6 +130,8 @@ structure St where
   heapNames : List String := []
   /-- Heap maps whose cells hold references. -/
   refMaps : List String := []
+  /-- Heap maps whose cells hold ints, in the checked int model; `none` in bv32. -/
+  intMaps : Option (List String) := none
 
 abbrev M := StateT St (Except String)
 
@@ -311,18 +313,28 @@ def validRef (r : Expr) : Expr :=
 private def allocated (r : Expr) : Expr :=
   .and (.mathCmp .lt (.mathLit 0) r) (.mathCmp .lt r nextRef)
 
+/-- A C0 int is in 32-bit range; only informative in the checked int model. -/
+def inRange (e : Expr) : Expr :=
+  .and (.cmp .le (.intLit intMin) e) (.cmp .le e (.intLit intMax))
+
 /--
 Heap well-formedness. It holds in every reachable C0 state, because C0 has no
-pointer arithmetic, no casts and no deallocation.
+pointer arithmetic, no casts and no deallocation. In the checked int model
+(`intMaps` is `some`), every int in memory is also in range, since every value
+written to memory was.
 -/
-def heapWF (refMaps : List String) : Expr :=
+def heapWF (refMaps : List String) (intMaps : Option (List String)) : Expr :=
   let r := Expr.var objBinder
   let e := Expr.var elemBinder
+  let lenOk := Expr.cmp .le (.intLit 0) (lenOf r)
+  let lenOk := if intMaps.isSome then mkAnd lenOk (.cmp .le (lenOf r) (.intLit intMax)) else lenOk
   List.foldl mkAnd (.mathCmp .gt nextRef (.mathLit 0))
     ([ .eq (lenOf .null) (.intLit 0)
-     , .forall [(objBinder, .math)] (mkImplies (allocated r) (.cmp .le (.intLit 0) (lenOf r))) ] ++
-     refMaps.map fun m =>
-       .forall [(objBinder, .math), (elemBinder, .int)] (mkImplies (allocated r) (validRef (heapAt m r e))))
+     , .forall [(objBinder, .math)] (mkImplies (allocated r) lenOk) ] ++
+     refMaps.map (fun m =>
+       .forall [(objBinder, .math), (elemBinder, .int)] (mkImplies (allocated r) (validRef (heapAt m r e)))) ++
+     (intMaps.getD []).map fun m =>
+       .forall [(objBinder, .math), (elemBinder, .int)] (mkImplies (allocated r) (inRange (heapAt m r e))))
 
 def zeroWF : Expr :=
   let e := Expr.var elemBinder
@@ -423,8 +435,7 @@ private def arithObligations (op : ArithOp) (lhs rhs result : Expr) (span? : Opt
   | .add | .sub | .mul =>
       -- Contracts wrap at run time like code, so they get the same obligations.
       if st.cfg.intModel == .checked then
-        pure [ ← obligation "overflow" "arithmetic may overflow" span?
-                 (.and (.cmp .le (.intLit intMin) result) (.cmp .le result (.intLit intMax))) ]
+        pure [ ← obligation "overflow" "arithmetic may overflow" span? (inRange result) ]
       else
         pure []
   | _ => pure []
@@ -693,19 +704,23 @@ private def assignedIn : Stmt → List String
 
 /--
 Facts that a loop's havoc forgets but that hold in every reachable C0 state:
-heap well-formedness and the validity of references held in local variables.
+heap well-formedness, the validity of references held in local variables and,
+in the checked int model, the range of ints held in local variables.
 -/
 private def loopAssumptions (usesHeap : Bool) (body : List Stmt) : M (List Stmt) := do
-  if !usesHeap then
-    return []
   let st ← get
   let declared := body.flatMap declaredIn
   let assigned := (body.flatMap assignedIn).eraseDups
+  let outerLocals (tau : Tau) := assigned.filter fun name =>
+    !declared.contains name && st.varTaus.get? name == some tau
+  let ranged := if st.intMaps.isSome then
+      (outerLocals .int).map fun name => Stmt.assume (inRange (.var name))
+    else []
+  if !usesHeap then
+    return ranged
   let touchesHeap := body.any stmtHasCall || assigned.any st.heapNames.contains
-  let refLocals := assigned.filter fun name =>
-    !declared.contains name && st.varTaus.get? name == some .ref
-  let wf := if touchesHeap then [Stmt.assume (heapWF st.refMaps)] else []
-  pure (wf ++ refLocals.map fun name => .assume (validRef (.var name)))
+  let wf := if touchesHeap then [Stmt.assume (heapWF st.refMaps st.intMaps)] else []
+  pure (wf ++ (outerLocals .ref).map (fun name => .assume (validRef (.var name))) ++ ranged)
 
 private def checkStm (kind message : String) (test : CExpr) : M (List Stmt) := do
   let (pre, t) ← lowerExpr test
@@ -865,13 +880,21 @@ private def lowerSig (usesHeap : Bool) (f : C0VC.TypedAst.FunctionDef) : M FnSig
               { kind := .ensures, expr := c, label := some l, free := f.external })
         | .asserts e => fail "//@assert cannot annotate a function declaration" e.span
         | .loopInvariant e => fail "//@loop_invariant cannot annotate a function declaration" e.span
-    let refMaps := (← get).refMaps
-    let freeSpecs : List Spec :=
+    let st ← get
+    let heapSpecs : List Spec :=
       if usesHeap then
         let refParams := params.filter (·.1 == .ref)
-        [{ kind := .requires, expr := mkAnd (heapWF refMaps) zeroWF, free := true }] ++
+        [{ kind := .requires, expr := mkAnd (heapWF st.refMaps st.intMaps) zeroWF, free := true }] ++
         refParams.map fun (_, name, _) => { kind := .requires, expr := validRef (.var name), free := true }
       else []
+    -- Every C0 int is a 32-bit value, which the checked model must state.
+    let rangeSpecs : List Spec :=
+      if st.intMaps.isSome then
+        params.filterMap fun (tau, name, _) =>
+          if tau == .int then some { kind := .requires, expr := inRange (.var name), free := true }
+          else none
+      else []
+    let freeSpecs := heapSpecs ++ rangeSpecs
     let boogieName := (← get).procNames.getD f.fname f.fname
     pure { boogieName, params, ret, requires, specs := freeSpecs ++ specs, external := f.external }
 
@@ -994,6 +1017,7 @@ structure HeapLayout where
   /-- Heap globals that procedures can modify, in `modifies` order. -/
   names : List String := []
   refMaps : List String := []
+  intMaps : List String := []
 
 def heapLayout (layout : Struct.Layout) (structs : List String) (usesStrings : Bool)
     (reserved : Std.HashSet String) : HeapLayout := Id.run do
@@ -1015,7 +1039,8 @@ def heapLayout (layout : Struct.Layout) (structs : List String) (usesStrings : B
       maps.map (fun (name, tau) => (name, row tau)) ++
       zeroMaps.map fun (tau, name) => (name, Tau.map .int tau)
     names := [nextRefName, lenName] ++ maps.map (·.1)
-    refMaps := (maps.filter (·.2 == .ref)).map (·.1) }
+    refMaps := (maps.filter (·.2 == .ref)).map (·.1)
+    intMaps := (maps.filter (·.2 == .int)).map (·.1) }
 
 /-! ## Spec functions
 
@@ -1342,7 +1367,8 @@ def runWithConfig (cfg : Config) (program : C0VC.TypedAst.Program) : Except Stri
   let reserved := specFns.fold (fun acc _ name => acc.insert name) reserved
   let st0 : St := {
     cfg, layout, procNames, reserved, specFns, usesHeap, usesStrings
-    fieldMaps := heap.fieldMaps, heapNames := heap.names, refMaps := heap.refMaps }
+    fieldMaps := heap.fieldMaps, heapNames := heap.names, refMaps := heap.refMaps
+    intMaps := if cfg.intModel == .checked then some heap.intMaps else none }
   let action : M (List (C0VC.TypedAst.FunctionDef × FnSig × Option (List Stmt)) × List Function) := do
     for f in orderByContractCalls program do
       let sig ← lowerSig usesHeap f
@@ -1390,11 +1416,15 @@ def runWithConfig (cfg : Config) (program : C0VC.TypedAst.Program) : Except Stri
       | _, _ => []
     let resultFacts : List Spec :=
       match sig.ret with
-      | some (.ref, name) => [{ kind := .ensures, expr := validRef (.var name), free := true }]
+      | some (.ref, name) =>
+          if usesHeap then [{ kind := .ensures, expr := validRef (.var name), free := true }] else []
+      | some (.int, name) =>
+          if st.intMaps.isSome then [{ kind := .ensures, expr := inRange (.var name), free := true }]
+          else []
       | _ => []
     let frameFacts : List Spec :=
       if usesHeap && !modifies.isEmpty then
-        [{ kind := .ensures, expr := heapWF heap.refMaps, free := true }] ++
+        [{ kind := .ensures, expr := heapWF st.refMaps st.intMaps, free := true }] ++
         (if modifies.contains nextRefName then
           [{ kind := .ensures, expr := .mathCmp .ge nextRef (.old nextRef), free := true }]
         else []) ++
@@ -1407,7 +1437,6 @@ def runWithConfig (cfg : Config) (program : C0VC.TypedAst.Program) : Except Stri
               (mkImplies existed (.eq (lenOf r) (.mapGet (.old (.var lenName)) r))) }]
         else [])
       else []
-    let resultFacts := if usesHeap then resultFacts else []
     { name := sig.boogieName
       params := sig.params.map fun (tau, name, _) => (tau, name)
       ret := sig.ret

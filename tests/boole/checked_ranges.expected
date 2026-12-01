@@ -1,0 +1,2 @@
+checked_ranges.c0:38:10: error: arithmetic may overflow [overflow_L38C10]
+checked_ranges.c0: 19 of 20 proof obligations verified

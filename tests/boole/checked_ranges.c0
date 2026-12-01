@@ -1,0 +1,39 @@
+// In the checked model every C0 int is still a 32-bit value: parameters,
+// results, loop variables and memory are all in range.
+// args: --int-model=checked
+
+int diff(int lo, int hi)
+//@requires 0 <= lo && lo <= hi;
+{
+  return hi - lo;
+}
+
+int get(int[] A, int i)
+//@requires 0 <= i && i < \length(A);
+{
+  if (A[i] < 0) return A[i] + 1;
+  return A[i] - 1;
+}
+
+int length_bound(int[] A)
+//@ensures \length(A) - 1 + 1 == \length(A);
+{
+  return 0;
+}
+
+int sum_halves(int n)
+//@requires n >= 0;
+{
+  int s = 0;
+  for (int i = 0; i < n; i++)
+  //@loop_invariant 0 <= i && i <= n;
+  {
+    s = s / 2 + i / 2;
+  }
+  return diff(0, s < 0 ? 0 : s);
+}
+
+// Still rejected: hi + 1 can overflow.
+int bump(int hi) {
+  return hi + 1;
+}

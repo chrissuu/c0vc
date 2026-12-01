@@ -1,0 +1,72 @@
+// A bounded stack of ints backed by an array, with its representation
+// invariant as a spec function. C0 only allows \length in contracts, so the
+// array's length is tied to the capacity in each contract instead.
+
+struct stack {
+  int[] data;
+  int size;
+  int capacity;
+};
+typedef struct stack* stack;
+
+bool is_stack(stack S) {
+  return S != NULL && 0 <= S->size && S->size <= S->capacity;
+}
+
+stack stack_new(int capacity)
+//@requires capacity > 0;
+//@ensures is_stack(\result) && \length(\result->data) == \result->capacity;
+//@ensures \result->size == 0;
+{
+  stack S = alloc(struct stack);
+  S->data = alloc_array(int, capacity);
+  S->size = 0;
+  S->capacity = capacity;
+  return S;
+}
+
+bool stack_full(stack S)
+//@requires is_stack(S) && \length(S->data) == S->capacity;
+{
+  return S->size == S->capacity;
+}
+
+bool stack_empty(stack S)
+//@requires is_stack(S) && \length(S->data) == S->capacity;
+{
+  return S->size == 0;
+}
+
+void push(stack S, int x)
+//@requires is_stack(S) && \length(S->data) == S->capacity && !stack_full(S);
+//@ensures is_stack(S) && \length(S->data) == S->capacity && !stack_empty(S);
+{
+  S->data[S->size] = x;
+  S->size++;
+}
+
+int pop(stack S)
+//@requires is_stack(S) && \length(S->data) == S->capacity && !stack_empty(S);
+//@ensures is_stack(S) && \length(S->data) == S->capacity && !stack_full(S);
+{
+  S->size--;
+  return S->data[S->size];
+}
+
+// C0 has no \old, so push and pop cannot say how the size changes; callers
+// check before each operation instead.
+int main() {
+  stack S = stack_new(4);
+  for (int i = 1; i <= 10; i++)
+  //@loop_invariant is_stack(S) && \length(S->data) == S->capacity;
+  {
+    if (!stack_full(S)) push(S, i);
+  }
+  int sum = 0;
+  while (!stack_empty(S))
+  //@loop_invariant is_stack(S) && \length(S->data) == S->capacity;
+  {
+    sum += pop(S);
+  }
+  return sum;
+}
