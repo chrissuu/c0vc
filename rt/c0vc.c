@@ -120,8 +120,10 @@ void* __c0vc_check_ptr(void* ptr) {
 }
 
 int __c0vc_array_length(void* arr) {
+  // The default array is NULL and has length 0, so every access to it is
+  // out of bounds.
   if (arr == NULL) {
-    __c0vc_memory_error("null array access");
+    return 0;
   }
   return (int)(*((int64_t*)((char*)arr - C0VC_ARRAY_HEADER_SIZE)));
 }
