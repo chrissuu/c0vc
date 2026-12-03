@@ -1,0 +1,21 @@
+// Overflow-free midpoint. Verify with --int-model=checked: `(lo + hi) / 2`
+// would fail its overflow obligation, `lo + (hi - lo) / 2` does not.
+// args: --int-model=checked
+
+int midpoint(int lo, int hi)
+//@requires 0 <= lo && lo <= hi;
+//@ensures lo <= \result && \result <= hi;
+{
+  return lo + (hi - lo) / 2;
+}
+
+int abs(int x)
+//@requires x > -2147483647 - 1;
+//@ensures \result >= 0 && (\result == x || \result == -x);
+{
+  return x < 0 ? -x : x;
+}
+
+int main() {
+  return midpoint(2000000000, 2147483647) - abs(-5);
+}
