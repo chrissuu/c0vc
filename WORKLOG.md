@@ -31,7 +31,7 @@
     - One heap map per struct leaf field and per array element type, all
       indexed by (object, element). modifies and loop havocs are per field.
     - Spec functions take only the heap maps they read, closed over calls.
-    - bigstruct.l4 now verifies in seconds (was a timeout).
+    - A large struct-heavy stress test now verifies in seconds (was a timeout).
 
 ---
 10/23: Spec functions

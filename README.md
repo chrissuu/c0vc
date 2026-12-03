@@ -6,10 +6,9 @@ backends:
 - an LLVM IR backend used for executable testing, and
 - a StrataBoole backend used for verification-oriented output.
 
-C0 is a safer subset of C developed at CMU for teaching foundational data
-structures, algorithms, and imperative programming. Its emphasis on memory
-safety, contracts, and local reasoning makes it a good fit for translation into
-an imperative verification language.
+C0 is a memory-safe subset of C with contracts. Its emphasis on memory safety,
+contracts, and local reasoning makes it a good fit for translation into an
+imperative verification language.
 
 ## Installation
 
@@ -22,10 +21,6 @@ lake build c0vc
 
 The compiler is `.lake/build/bin/c0vc`. It embeds its C runtime, so it can be
 copied anywhere on `PATH`. Run `c0vc --help` for the options.
-
-### C0 Syntax Highlighting
-Consider installing the C0 syntax highlighting Visual Studio Code extension, available [here](https://marketplace.visualstudio.com/items?itemName=15122staff.c0-lsp).
-
 
 ## Backends
 
