@@ -136,7 +136,8 @@ void* __c0vc_check_array_access(void* arr, int index) {
   return arr;
 }
 
-#ifdef C0VC_WITH_15411_LIB
+// Floating-point and printing functions, for programs compiled with -l.
+#ifdef C0VC_WITH_LIB
 typedef int c0_float;
 typedef void* c0_double;
 

@@ -308,7 +308,7 @@ private def compile (args : List String) : IO UInt32 := do
           let runtime ← match ← IO.getEnv "C0VC_RUNTIME" with
             | some path => pure path
             | none => do IO.FS.writeFile rt runtimeSource; pure rt
-          pure (if cfg.libs.isEmpty then #[runtime] else #["-DC0VC_WITH_15411_LIB", runtime])
+          pure (if cfg.libs.isEmpty then #[runtime] else #["-DC0VC_WITH_LIB", runtime])
       let out ← IO.Process.output
         { cmd := cc, args := ccArgs ++ #[s!"-O{cfg.optLevel}", ll] ++ runtimeArgs ++ #["-o", exe] }
       IO.FS.removeFile ll
