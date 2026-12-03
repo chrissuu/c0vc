@@ -2,6 +2,11 @@
 
 This directory contains small C0/C1 programs that document backend behavior.
 
+## Verified programs
+
+`verified/` holds complete programs that `c0vc --verify` proves; see
+`verified/README.md`.
+
 ## StrataBoole
 
 - `strataboole/array_struct_fields.c0` shows the supported case for arrays of

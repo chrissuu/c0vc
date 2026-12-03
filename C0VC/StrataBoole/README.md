@@ -132,7 +132,9 @@ The function body is
 - `checked`: unbounded integers. Every `+`, `-` and `*` in code gets an overflow
   obligation, so a verified program never overflows and behaves the same as
   under `bv32`. Arithmetic in contracts gets the same obligations, since
-  contracts wrap at run time too. Division is
+  contracts wrap at run time too. Since every value is checked when it is
+  computed, int parameters, results, loop variables and ints in memory are
+  assumed to be in 32-bit range. Division is
   encoded as truncating division; bitwise operators go through `as_bv32`.
 
 In both modes `/` and `%` check for a zero divisor and for `INT_MIN / -1`, and
