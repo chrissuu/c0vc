@@ -1,0 +1,1 @@
+void_local_variable.c0:3:3: error: local variable cannot have type `void`

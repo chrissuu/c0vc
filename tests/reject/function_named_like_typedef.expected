@@ -1,0 +1,1 @@
+function_named_like_typedef.c0:3:5: error: expected a function, struct or typedef declaration, found type name `num`

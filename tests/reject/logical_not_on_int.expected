@@ -1,0 +1,1 @@
+logical_not_on_int.c0:4:7: error: operand of `!` must have type `bool`, not `int`

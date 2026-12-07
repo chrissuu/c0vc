@@ -1,0 +1,8 @@
+// Left shift by 0..31: 1 << 31 sets the sign bit (INT_MIN), 3 << 4 = 48,
+// 5 << 0 = 5. Expected: 48 + 5 = 53.
+int main() {
+  int one = 1;
+  if ((one << 31) != -2147483648) return -1;
+  if ((-1 << 31) != -2147483648) return -2;
+  return (3 << 4) + (5 << 0);
+}

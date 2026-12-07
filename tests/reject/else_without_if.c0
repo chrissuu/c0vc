@@ -1,0 +1,6 @@
+// Checks: an else branch with no matching if.
+int main() {
+  int x = 1;
+  else x = 2;
+  return x;
+}

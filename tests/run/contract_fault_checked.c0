@@ -1,0 +1,11 @@
+// args: -d
+// Under -d contract expressions are evaluated like code, so a division by
+// zero inside @requires is an arithmetic error. Expected: SIGFPE.
+int f(int x, int z)
+//@requires x / z >= 0;
+{
+  return x;
+}
+int main() {
+  return f(7, 0);
+}

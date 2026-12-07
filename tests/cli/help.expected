@@ -1,0 +1,23 @@
+usage: c0vc [options] infile.c0
+  --emit=llvm|exe|boole  output to produce (default: llvm)
+  -o FILE                write the output to FILE
+  -l, --lib HEADER       use a library header (.h0)
+  -t, --typecheck-only   stop after typechecking
+  -O LEVEL, --opt=LEVEL  optimization level for --emit=exe, 0-3 (default: 1)
+  --unsafe               omit runtime safety checks (LLVM)
+  -d, --dyn-check        check contracts at run time (LLVM), like cc0 -d
+  -h, --help             show this help
+  --version              show the version
+verification (StrataBoole):
+  --verify               verify the program and report failed obligations
+  --solver=NAME          SMT solver executable, z3 or cvc5 (default: z3)
+  --timeout=SECONDS      solver timeout per obligation (default: 10)
+  --int-model=bv32|checked
+                         bv32: exact 32-bit C0 arithmetic (default)
+                         checked: unbounded ints, overflow is an obligation
+debugging:
+  --dump-tokens --dump-ast --dump-elab --dump-elab-raw --dump-type --dump-type-raw
+  --dump-dce --dump-dce-raw --dump-tree --dump-tree-raw --dump-ir-raw --dev-no-runtime
+--emit=exe compiles with $CC if it is set (it must accept LLVM IR, e.g. clang),
+otherwise with the first clang found on PATH.
+status: exit 0

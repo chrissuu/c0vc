@@ -1,0 +1,7 @@
+// Checks: @ensures inside a function body.
+// args: -d
+int main() {
+  int x = 1;
+  //@ensures x > 0;
+  return x;
+}

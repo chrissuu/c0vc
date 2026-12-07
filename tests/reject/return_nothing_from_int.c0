@@ -1,0 +1,7 @@
+// Checks: a bare return in a function that returns int.
+int f() {
+  return;
+}
+int main() {
+  return f();
+}

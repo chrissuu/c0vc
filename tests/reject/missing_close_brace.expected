@@ -1,0 +1,1 @@
+missing_close_brace.c0:5:1: error: expected '}' to close the function body, found end of input

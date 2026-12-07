@@ -1,0 +1,10 @@
+// Pointers to ints and pointers to pointers share the same cell:
+// *p = 42, then **q += 1 through q = &p's target. Expected: 43.
+int main() {
+  int* p = alloc(int);
+  *p = 42;
+  int** q = alloc(int*);
+  *q = p;
+  **q += 1;
+  return *p;
+}

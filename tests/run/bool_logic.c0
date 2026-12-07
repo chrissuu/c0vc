@@ -1,0 +1,16 @@
+// Boolean operators and equality on bool. Six of the eight tests hold.
+// Expected: 6.
+int main() {
+  bool t = true;
+  bool f = false;
+  int c = 0;
+  if (t && !f) c++;
+  if (t || f) c++;
+  if (!(t && f)) c++;
+  if (t != f) c++;
+  if (f == false) c++;
+  if (!(t == f)) c++;
+  if (f || f) c++;      // false
+  if (t && f) c++;      // false
+  return c;
+}

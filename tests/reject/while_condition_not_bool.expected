@@ -1,0 +1,1 @@
+while_condition_not_bool.c0:4:10: error: while condition must have type `bool`, not `int`

@@ -1,0 +1,4 @@
+// Checks: a declaration that uses a keyword where a type belongs.
+int main() {
+  return int;
+}

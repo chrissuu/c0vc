@@ -1,0 +1,5 @@
+// Checks: arithmetic on a bool operand.
+int main() {
+  bool b = true;
+  return b + 1;
+}

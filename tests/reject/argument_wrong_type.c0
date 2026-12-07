@@ -1,0 +1,5 @@
+// Checks: passing a bool where an int is expected.
+int f(int x) { return x; }
+int main() {
+  return f(true);
+}

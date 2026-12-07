@@ -1,4 +1,5 @@
 import C0VC.Ast.TypedAst
+import C0VC.Utils.Diag
 import C0VC.LLVM.Tree
 import C0VC.Utils.Label
 import C0VC.Utils.Temp
@@ -239,6 +240,12 @@ decreasing_by
     simp at h2
     omega
 
+/-- The message the runtime prints when a check fails, with its source position. -/
+def failureMessage (span? : Option C0VC.Utils.SrcSpan.SrcSpan) (msg : String) : Tree.Expr :=
+  .str (match span? with
+    | some span => C0VC.Utils.Diag.errorAtSpan span msg
+    | none => s!"error: {msg}")
+
 /-- Runtime checks for the `@requires` (or `@ensures`) clauses of a contract. -/
 def translateContract (senv : SEnv) (preconditions : Bool) (annotations : List C0VC.TypedAst.Anno) :
     TransM (List Tree.Command) := do
@@ -247,7 +254,8 @@ def translateContract (senv : SEnv) (preconditions : Bool) (annotations : List C
     match anno, preconditions with
     | .requires e, true | .ensures e, false =>
         let (cmdsE, trans) ← translateExpr senv e
-        cmds := cmds ++ cmdsE ++ [.runtimeCall .assert [trans]]
+        let what := if preconditions then "@requires" else "@ensures"
+        cmds := cmds ++ cmdsE ++ [.runtimeCall .assert [trans, failureMessage e.span s!"{what} annotation failed"]]
     | .requires _, false | .ensures _, true => pure ()
     | .asserts _, _ => panic! "[Error] asserts annotation found in function contract position"
     | .loopInvariant _, _ => panic! "[Error] loop invariant annotation found in function contract position"
@@ -299,7 +307,7 @@ def translateStm (senv : SEnv) (ensures : List C0VC.TypedAst.Anno) (mstm : C0VC.
     let mut cmdsInvs := []
     for inv in body.peelInvariants.1 do
       let (cmds, transInv) ← translateExpr senv inv
-      cmdsInvs := cmdsInvs ++ cmds ++ [.runtimeCall .assert [transInv]]
+      cmdsInvs := cmdsInvs ++ cmds ++ [.runtimeCall .assert [transInv, failureMessage inv.span "@loop_invariant annotation failed"]]
     let (cmdsTest, transTest) ← translateExpr senv test
     let cmdsBody ← translateStm senv ensures body.peelInvariants.2
     let labelGuard ← freshLabelNamed "cond"
@@ -356,18 +364,26 @@ def translateStm (senv : SEnv) (ensures : List C0VC.TypedAst.Anno) (mstm : C0VC.
 
   | .assert test =>
     let (cmds, transTest) ← translateExpr senv test
-    pure (cmds ++ [.runtimeCall .assert [transTest]])
+    pure (cmds ++ [.runtimeCall .assert [transTest, failureMessage test.span "assert failed"]])
 
   | .error e =>
     let (cmds, _) ← translateExpr senv e
-    pure (cmds ++ [.runtimeCall .error []])
+    let msg := match e.node with
+      | .stringLit s => s
+      | _ => "error() called"
+    pure (cmds ++ [.runtimeCall .error [failureMessage e.span msg]])
 
   | .annotation a =>
-    let (cmds, transTest) ← match a with
+    let (cmds, transTest, what) ← match a with
       | .requires _ => panic! "[Error] requires annotation found in function body"
       | .ensures _ => panic! "[Error] ensures annotation found in function body"
-      | .asserts e | .loopInvariant e => translateExpr senv e
-    pure (cmds ++ [.runtimeCall .assert [transTest]])
+      | .asserts e => do
+          let (cmds, t) ← translateExpr senv e
+          pure (cmds, t, failureMessage e.span "@assert annotation failed")
+      | .loopInvariant e => do
+          let (cmds, t) ← translateExpr senv e
+          pure (cmds, t, failureMessage e.span "@loop_invariant annotation failed")
+    pure (cmds ++ [.runtimeCall .assert [transTest, what]])
 termination_by sizeOf mstm
 decreasing_by
   all_goals simp_wf

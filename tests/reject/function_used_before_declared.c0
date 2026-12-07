@@ -1,0 +1,5 @@
+// Checks: a call to a function declared only later in the file.
+int main() {
+  return f(1);
+}
+int f(int x) { return x; }

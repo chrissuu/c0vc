@@ -1,0 +1,6 @@
+// Checks: initializing a variable from a void function call.
+void f() {}
+int main() {
+  int x = f();
+  return x;
+}

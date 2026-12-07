@@ -1,0 +1,4 @@
+// Checks: a main function that does not return int.
+bool main() {
+  return true;
+}

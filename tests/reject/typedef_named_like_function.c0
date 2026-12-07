@@ -1,0 +1,6 @@
+// Checks: a typedef whose name is already a function name.
+int num(int x) { return x; }
+typedef int num;
+int main() {
+  return 0;
+}

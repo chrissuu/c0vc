@@ -78,23 +78,24 @@ lake exe c0vc --verify path/to/program.c0
 ```
 
 ```text
-program.c0:12:10: error: array index may be out of bounds [bounds_L12C10]
+program.c0:12:10: error: array index may be out of bounds
 program.c0: 7 of 8 proof obligations verified
 ```
 
 `--int-model=bv32` (the default) uses exact 32-bit C0 arithmetic;
 `--int-model=checked` uses unbounded integers and adds an overflow obligation to
-every arithmetic operation. Run `c0vc` with no arguments for all options.
+every arithmetic operation. Run `c0vc --help` for all options.
 
 ## Tests
 
-`tests/boole/` holds C0 programs with the expected `--verify` output:
-
 ```sh
-lake build c0vc
-tests/boole/run.sh            # compare
-tests/boole/run.sh --update   # regenerate the expected output
+lake test                           # every suite
+lake test -- verify/                # only tests whose path contains verify/
+lake test -- --update               # rewrite the expected output
 ```
+
+The suites need `z3` on `PATH` and a C compiler for `--emit=exe`. See
+[tests/README.md](tests/README.md) for the layout.
 
 ## Repository Layout
 

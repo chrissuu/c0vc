@@ -1,0 +1,1 @@
+missing_if_parens.c0:4:6: error: expected '(' after if, found identifier `x`

@@ -1,0 +1,6 @@
+// Checks: a for loop header with only one semicolon.
+int main() {
+  int s = 0;
+  for (int i = 0; i < 3) s++;
+  return s;
+}

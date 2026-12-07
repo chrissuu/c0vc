@@ -1,0 +1,5 @@
+// Checks: a string literal without a closing quote.
+int main() {
+  string s = "hello;
+  return 0;
+}

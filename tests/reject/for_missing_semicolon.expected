@@ -1,0 +1,1 @@
+for_missing_semicolon.c0:4:24: error: expected ';' after for test, found `)`

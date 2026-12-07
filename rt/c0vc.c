@@ -4,6 +4,9 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef __linux__
+#include <sys/prctl.h>
+#endif
 
 #define C0VC_ARRAY_HEADER_SIZE ((int)sizeof(int64_t))
 
@@ -16,34 +19,41 @@ int main(void) {
 }
 #endif
 
-void __c0vc_abort(const char *msg) {
-  fprintf(stderr, "%s\n", msg);
+/* Run-time failures print `FILE:LINE:COL: error: MESSAGE` when the compiler
+   knows the source position, as for contract checks, else `error: MESSAGE`. */
+
+/* Print `msg` and end the program with signal `sig`, as cc0 does. A failed
+   check is not a crash, so no core dump is written: crash reporters such as
+   apport ignore `ulimit -c 0` and can take seconds per failure. */
+static void __c0vc_fail(const char *prefix, const char *msg, int sig) {
+  fprintf(stderr, "%s%s\n", prefix, msg);
   fflush(stderr);
-  raise(SIGABRT);
+#ifdef __linux__
+  prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
+#endif
+  raise(sig);
   exit(1);
+}
+
+void __c0vc_abort(const char *msg) {
+  __c0vc_fail("", msg, SIGABRT);
 }
 
 void __c0vc_memory_error(const char *msg) {
-  fprintf(stderr, "%s\n", msg);
-  fflush(stderr);
-  raise(SIGUSR2);
-  exit(1);
+  __c0vc_fail("error: ", msg, SIGUSR2);
 }
 
 void __c0vc_arith_error(const char *msg) {
-  fprintf(stderr, "%s\n", msg);
-  fflush(stderr);
-  raise(SIGFPE);
-  exit(1);
+  __c0vc_fail("error: ", msg, SIGFPE);
 }
 
-void __c0vc_error(void) {
-  __c0vc_abort("error statement executed");
+void __c0vc_error(const char *msg) {
+  __c0vc_abort(msg);
 }
 
-void __c0vc_assert(bool cond) {
+void __c0vc_assert(bool cond, const char *msg) {
   if (!cond) {
-    __c0vc_abort("assertion failed");
+    __c0vc_abort(msg);
   }
 }
 
@@ -83,12 +93,12 @@ int __c0vc_checked_shl(int lhs, int rhs) {
 
 void* __c0vc_alloc(int size) {
   if (size < 0) {
-    __c0vc_abort("invalid allocation size");
+    __c0vc_abort("error: invalid allocation size");
   }
   size_t bytes = size == 0 ? 1 : (size_t)size;
   void* ptr = calloc(1, bytes);
   if (ptr == NULL) {
-    __c0vc_abort("out of memory");
+    __c0vc_abort("error: out of memory");
   }
   return ptr;
 }
@@ -98,7 +108,7 @@ void* __c0vc_alloc_array(int count, int elem_size) {
     __c0vc_memory_error("negative array allocation size");
   }
   if (elem_size < 0) {
-    __c0vc_abort("invalid array allocation size");
+    __c0vc_abort("error: invalid array allocation size");
   }
   if (elem_size != 0 && count > (INT_MAX - C0VC_ARRAY_HEADER_SIZE) / elem_size) {
     __c0vc_memory_error("array allocation size overflow");

@@ -1,0 +1,1 @@
+main_returns_bool.c0: error: `main` must return `int`

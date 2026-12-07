@@ -1,0 +1,10 @@
+// Without -d contract expressions are not evaluated at all, so a
+// division by zero inside @requires does not fault. Expected: 7.
+int f(int x, int z)
+//@requires x / z >= 0;
+{
+  return x;
+}
+int main() {
+  return f(7, 0);
+}

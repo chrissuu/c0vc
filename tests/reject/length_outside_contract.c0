@@ -1,0 +1,6 @@
+// Checks: \length used in ordinary code.
+// args: -d
+int main() {
+  int[] a = alloc_array(int, 3);
+  return \length(a);
+}

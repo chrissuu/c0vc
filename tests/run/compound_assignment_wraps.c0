@@ -1,0 +1,7 @@
+// Compound assignment and ++ wrap like the plain operators:
+// INT_MAX++ is INT_MIN. Expected: -2147483648.
+int main() {
+  int x = 2147483647;
+  x++;
+  return x;
+}

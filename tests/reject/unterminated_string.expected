@@ -1,0 +1,1 @@
+unterminated_string.c0:3:14: error: string literal is unterminated or has an invalid escape

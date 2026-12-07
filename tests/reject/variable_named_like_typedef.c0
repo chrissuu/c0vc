@@ -1,0 +1,6 @@
+// Checks: a local variable whose name is a type name.
+typedef int num;
+int main() {
+  int num = 3;
+  return 0;
+}

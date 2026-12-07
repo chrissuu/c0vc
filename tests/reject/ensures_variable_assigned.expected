@@ -1,0 +1,1 @@
+ensures_variable_assigned.c0:4:12: error: `f` assigns `x`, which occurs in an @ensures clause; C0 does not allow assigning to variables in a postcondition

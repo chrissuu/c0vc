@@ -1,0 +1,1 @@
+missing_return.c0: error: function `f` may finish without returning a value

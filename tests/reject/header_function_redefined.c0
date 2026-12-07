@@ -1,0 +1,6 @@
+// Checks: defining a function that a library header already declares.
+// args: -l header_function_redefined.h0
+int twice(int x) { return 2 * x; }
+int main() {
+  return twice(1);
+}

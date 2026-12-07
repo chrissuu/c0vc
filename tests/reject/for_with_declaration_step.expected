@@ -1,0 +1,1 @@
+for_with_declaration_step.c0:3:26: error: expected ')' after for update, found `int`

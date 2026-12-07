@@ -1,0 +1,5 @@
+// Index 0 is out of bounds for an array of length 0. Expected: SIGUSR2.
+int main() {
+  int[] A = alloc_array(int, 0);
+  return A[0];
+}

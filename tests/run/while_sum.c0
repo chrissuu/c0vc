@@ -1,0 +1,10 @@
+// A while loop summing 1..100. Expected: 100 * 101 / 2 = 5050.
+int main() {
+  int i = 1;
+  int sum = 0;
+  while (i <= 100) {
+    sum += i;
+    i++;
+  }
+  return sum;
+}

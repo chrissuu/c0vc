@@ -1,0 +1,6 @@
+// Checks: logical negation of an int.
+int main() {
+  int x = 1;
+  if (!x) return 1;
+  return 0;
+}

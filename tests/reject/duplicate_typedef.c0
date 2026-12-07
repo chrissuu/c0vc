@@ -1,0 +1,6 @@
+// Checks: a type name defined twice.
+typedef int num;
+typedef bool num;
+int main() {
+  return 0;
+}

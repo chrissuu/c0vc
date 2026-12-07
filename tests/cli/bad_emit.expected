@@ -1,0 +1,3 @@
+stderr: c0vc: error: unknown emit target `wasm` (expected llvm, exe or boole)
+stderr: usage: c0vc [options] infile.c0 (see `c0vc --help`)
+status: exit 1

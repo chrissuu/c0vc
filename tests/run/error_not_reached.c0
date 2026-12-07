@@ -1,0 +1,8 @@
+// error() only fires when executed; here the guard never holds. Expected: 4.
+int checked(int x) {
+  if (x < 0) error("negative input");
+  return x;
+}
+int main() {
+  return checked(4);
+}

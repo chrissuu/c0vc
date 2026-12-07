@@ -1,0 +1,2 @@
+stderr: loop_invariant_fails_checked.c0:7:21: error: @loop_invariant annotation failed
+status: abort (SIGABRT)

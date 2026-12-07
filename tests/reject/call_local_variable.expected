@@ -1,0 +1,1 @@
+call_local_variable.c0:5:10: error: cannot call `f`: the name refers to a local variable

@@ -1,0 +1,1 @@
+annotation_missing_semicolon.c0:5:1: error: expected ';' after annotation contract, found `{`

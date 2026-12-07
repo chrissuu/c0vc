@@ -1,0 +1,1 @@
+struct_parameter.c0: error: function parameter must have a small type, not `struct point`

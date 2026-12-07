@@ -1,0 +1,1 @@
+field_of_undefined_struct.c0:3:33: error: struct `point` is used before it is defined

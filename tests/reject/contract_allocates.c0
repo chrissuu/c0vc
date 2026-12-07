@@ -1,0 +1,10 @@
+// Checks: a contract that allocates memory (verifier front end).
+// args: --verify
+int f(int x)
+//@requires *alloc(int) == 0;
+{
+  return x;
+}
+int main() {
+  return f(1);
+}

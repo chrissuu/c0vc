@@ -1,0 +1,1 @@
+void_call_in_expression.c0:4:10: error: invalid operand types for `+`: `void` and `int`

@@ -1,0 +1,13 @@
+// A 3x4 matrix as an array of arrays with M[i][j] = i*j.
+// Expected: (0+1+2) * (0+1+2+3) = 18.
+int main() {
+  int[][] M = alloc_array(int[], 3);
+  for (int i = 0; i < 3; i++) {
+    M[i] = alloc_array(int, 4);
+    for (int j = 0; j < 4; j++) M[i][j] = i * j;
+  }
+  int s = 0;
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 4; j++) s += M[i][j];
+  return s;
+}

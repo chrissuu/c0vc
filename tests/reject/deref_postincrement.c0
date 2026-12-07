@@ -1,0 +1,6 @@
+// Checks: `*p++`, which C0 rejects in favor of `(*p)++`.
+int main() {
+  int* p = alloc(int);
+  *p++;
+  return *p;
+}

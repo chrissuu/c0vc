@@ -1,0 +1,6 @@
+// An array of length 0 may be allocated (it just has no valid index).
+// Expected: 7.
+int main() {
+  int[] A = alloc_array(int, 0);
+  return 7;
+}

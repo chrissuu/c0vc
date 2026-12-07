@@ -1,0 +1,5 @@
+// Checks: a function that is declared and called but never defined.
+int f(int x);
+int main() {
+  return f(1);
+}

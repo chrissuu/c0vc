@@ -1,0 +1,5 @@
+// Checks: indexing into an int.
+int main() {
+  int x = 1;
+  return x[0];
+}

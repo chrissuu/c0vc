@@ -3,6 +3,8 @@ Top
 -/
 import C0VC
 
+namespace Diag export C0VC.Utils.Diag (cli inFile) end Diag
+
 inductive EmitTarget where
   | exe
   | llvm
@@ -68,6 +70,9 @@ private def usage : String :=
     , "--emit=exe compiles with $CC if it is set (it must accept LLVM IR, e.g. clang),"
     , "otherwise with the first clang found on PATH."
     ]
+
+private def usageHint : String :=
+  "usage: c0vc [options] infile.c0 (see `c0vc --help`)"
 
 private def parseNat (flag value : String) : Except String Nat :=
   match value.toNat? with
@@ -171,7 +176,7 @@ private def parseArgs : List String → CliConfig → Except String CliConfig
       else
         match cfg.infile with
         | none => parseArgs rest { cfg with infile := some arg }
-        | some _ => .error s!"multiple input files provided: {arg}"
+        | some first => .error s!"more than one input file: `{first}` and `{arg}`"
 
 private inductive FrontendOutput where
   | llvm (program : C0VC.LLVM.IR.Program)
@@ -220,12 +225,12 @@ private def solverAvailable (solver : String) : IO Bool := do
 private def runVerifier (cfg : CliConfig) (infile : String) (program : C0VC.StrataBoole.Program) :
     IO UInt32 := do
   if !(← solverAvailable cfg.solver) then
-    IO.eprintln s!"{infile}: cannot run SMT solver `{cfg.solver}`; install it or pass --solver=PATH"
+    IO.eprintln (Diag.cli s!"cannot run the SMT solver `{cfg.solver}`; install it or pass --solver=PATH")
     return 2
   let outcomes ← match ← (C0VC.StrataBoole.Verify.run infile program cfg.solver cfg.solverTimeout).toBaseIO with
     | .ok outcomes => pure outcomes
     | .error err =>
-        IO.eprintln s!"{infile}: verification failed to run: {err}"
+        IO.eprintln (Diag.inFile infile s!"verification failed to run: {err}")
         return 2
   let failures := outcomes.filterMap (·.render infile)
   for line in failures do
@@ -257,7 +262,7 @@ private def compile (args : List String) : IO UInt32 := do
   let cfgE := parseArgs args {}
   let cfg ← match cfgE with
     | .error err =>
-        IO.eprintln s!"{err}\n{usage}"
+        IO.eprintln (Diag.cli s!"{err}\n{usageHint}")
         return 1
     | .ok cfg => pure cfg
   if cfg.help then
@@ -269,18 +274,18 @@ private def compile (args : List String) : IO UInt32 := do
 
   let infile ← match cfg.infile with
     | none =>
-        IO.eprintln usage
+        IO.eprintln (Diag.cli s!"no input file\n{usageHint}")
         return 1
     | some file => pure file
   for file in infile :: cfg.libs do
     if !(← System.FilePath.pathExists file) then
-      IO.eprintln s!"{file}: no such file"
+      IO.eprintln (Diag.cli s!"cannot read `{file}`: no such file")
       return 1
 
   let cfg := if cfg.verify then { cfg with emit := .boole } else cfg
   match ← (runFrontend cfg infile).run with
   | .error err =>
-      IO.eprintln err
+      IO.eprintln (Diag.inFile infile err)
       return 1
   | .ok none => return 0
   | .ok (some (.boole booleIR)) =>
@@ -294,7 +299,7 @@ private def compile (args : List String) : IO UInt32 := do
         C0VC.LLVM.EmitLlvm.run llvmIR (outputPath cfg infile ".ll")
         return 0
       let some (cc, ccArgs) ← findCC
-        | IO.eprintln "cannot find clang to build the executable; install clang or set CC"
+        | IO.eprintln (Diag.cli "cannot find clang to build the executable; install clang or set CC")
           return 1
       let exe := outputPath cfg infile ".exe"
       let ll := exe ++ ".tmp.ll"
@@ -315,7 +320,7 @@ private def compile (args : List String) : IO UInt32 := do
       if ← System.FilePath.pathExists rt then
         IO.FS.removeFile rt
       if out.exitCode != 0 then
-        IO.eprintln out.stderr
+        IO.eprintln (Diag.cli s!"the C compiler failed:\n{out.stderr.trimAsciiEnd}")
         return 1
       return 0
 
@@ -332,6 +337,6 @@ def main (args : List String) : IO UInt32 := do
   let task ← IO.asTask (prio := .dedicated) do
     try compile args
     catch e =>
-      IO.eprintln s!"c0vc: {e}"
+      IO.eprintln (Diag.cli (toString e))
       pure 1
   IO.ofExcept task.get

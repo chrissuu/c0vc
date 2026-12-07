@@ -1,0 +1,7 @@
+// Checks: a variable initialized on only one branch of an if.
+int main() {
+  int x;
+  bool b = true;
+  if (b) x = 1;
+  return x;
+}

@@ -1,0 +1,1 @@
+struct_defined_twice.c0: error: struct `point` is defined more than once

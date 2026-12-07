@@ -1,0 +1,1 @@
+assign_wrong_type.c0:4:3: error: cannot assign a value of a different type to `x`

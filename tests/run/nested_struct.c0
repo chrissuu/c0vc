@@ -1,0 +1,12 @@
+// A struct embedded (not by pointer) in another struct is accessed with
+// '.' after '->'. Expected: 5 * 10 + 7 = 57.
+struct inner { int a; bool flag; };
+struct outer { int pad; struct inner in; int b; };
+int main() {
+  struct outer* o = alloc(struct outer);
+  o->in.a = 5;
+  o->in.flag = true;
+  o->b = 7;
+  if (o->pad != 0 || !o->in.flag) return -1;
+  return o->in.a * 10 + o->b;
+}

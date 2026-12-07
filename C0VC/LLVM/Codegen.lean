@@ -245,6 +245,7 @@ def translateAddr (cfg : Config) (senv : SEnv) (expr : Tree.Expr) (tc : TempCoun
   | .call fname args => spill (translateExpr cfg senv (.call fname args) tc fenv tenv)
   | .runtimeCall fn args => spill (translateExpr cfg senv (.runtimeCall fn args) tc fenv tenv)
   | .null => spill (translateExpr cfg senv .null tc fenv tenv)
+  | .str s => spill (translateExpr cfg senv (.str s) tc fenv tenv)
   | .alloc tau => spill (translateExpr cfg senv (.alloc tau) tc fenv tenv)
   | .allocArray tau size => spill (translateExpr cfg senv (.allocArray tau size) tc fenv tenv)
 termination_by (sizeOf expr, addrRank expr)
@@ -340,6 +341,8 @@ def translateExpr (cfg : Config) (senv : SEnv) (expr : Tree.Expr) (tc : TempCoun
     let callee := IR.Callee.runtime (Runtime.name fn)
     let fInfo := runtimeFunctionInfo fn
     let (retTau, argsTau) := (fInfo.retTau, fInfo.argsTau)
+    let argsTau := if argsTau.length == transArgs.length then argsTau
+      else panic! s!"[Error] runtime call {Runtime.name fn} expects {argsTau.length} arguments, got {transArgs.length}"
     match retTau with
     | .void =>
       ( stms ++ [.callVoid callee (List.zip argsTau transArgs)]
@@ -359,6 +362,9 @@ def translateExpr (cfg : Config) (senv : SEnv) (expr : Tree.Expr) (tc : TempCoun
 
   | .null =>
     ([], .null, .ptr, tc, tenv)
+
+  | .str s =>
+    ([], .str s, .ptr, tc, tenv)
 
   | .alloc tau =>
     let (temp, tc') := Temp.bumpAndCreate tc
@@ -468,7 +474,7 @@ def translateCmd
       | .bitVec _ =>
         bindDestToPtr tcBase tenvBase
 
-      | .null =>
+      | .null | .str _ =>
         bindDestToPtr tcBase tenvBase
 
       | _ => panic! "[Error] after translating expr type, expect REG/IMM but found something else"

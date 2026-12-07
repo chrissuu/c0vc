@@ -1,0 +1,11 @@
+// && and || do not evaluate their right operand when the left decides the
+// result, so the divisions by zero below never run. Expected: b is false,
+// c is true, so main returns 2.
+int main() {
+  int z = 0;
+  bool b = false && (1 / z == 0);
+  bool c = true || (1 / z == 0);
+  if (b) return 1;
+  if (c) return 2;
+  return 3;
+}

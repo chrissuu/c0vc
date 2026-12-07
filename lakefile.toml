@@ -2,6 +2,7 @@ name = "c0vc"
 version = "0.1.0"
 license = "MIT"
 defaultTargets = ["c0vc"]
+testDriver = "c0vc_test"
 
 [[lean_lib]]
 name = "C0VC"
@@ -14,3 +15,7 @@ root = "Top"
 name = "StrataBoole"
 git = "https://github.com/strata-org/Strata-Boole"
 rev = "95f972128816471bdf988a11b8bf465c3ffe0255"
+
+[[lean_exe]]
+name = "c0vc_test"
+root = "tests.Harness"

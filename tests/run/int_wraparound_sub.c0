@@ -1,0 +1,6 @@
+// Signed subtraction wraps modulo 2^32: INT_MIN - 1 == INT_MAX.
+// Expected: 2147483647.
+int main() {
+  int min = -2147483648;
+  return min - 1;
+}

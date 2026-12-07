@@ -1,0 +1,5 @@
+// Checks: a library header that defines a function body.
+// args: -l header_defines_function.h0
+int main() {
+  return 0;
+}

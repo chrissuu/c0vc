@@ -1,0 +1,2 @@
+stderr: assert_fails_aborts.c0:5:10: error: assert failed
+status: abort (SIGABRT)

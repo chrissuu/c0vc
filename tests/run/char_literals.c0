@@ -1,0 +1,13 @@
+// Character literals, including escapes, compared with == and !=.
+// All five tests hold. Expected: 5.
+int main() {
+  char a = 'a';
+  char nl = '\n';
+  int c = 0;
+  if (a == 'a') c++;
+  if (a != 'b') c++;
+  if (nl == '\n') c++;
+  if ('\0' != '0') c++;
+  if ('\'' != '"') c++;
+  return c;
+}

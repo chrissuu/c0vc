@@ -1,0 +1,10 @@
+// Checks: \result in a function that returns void.
+// args: -d
+void f()
+//@ensures \result == 0;
+{
+}
+int main() {
+  f();
+  return 0;
+}

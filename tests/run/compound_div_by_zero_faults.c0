@@ -1,0 +1,7 @@
+// x /= 0 is a division by zero. Expected: SIGFPE.
+int main() {
+  int x = 10;
+  int z = 0;
+  x /= z;
+  return x;
+}

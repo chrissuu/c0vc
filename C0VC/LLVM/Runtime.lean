@@ -47,8 +47,8 @@ def argsTau : Fn → List IR.Tau
   | .checkedMod
   | .checkedShl
   | .checkedShr => [.i32, .i32]
-  | .assert => [.i1]
-  | .error => []
+  | .assert => [.i1, .ptr]
+  | .error => [.ptr]
   | .alloc => [.i32]
   | .allocArray => [.i32, .i32]
   | .checkPtr => [.ptr]

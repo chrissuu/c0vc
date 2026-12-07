@@ -1,0 +1,5 @@
+// Checks: a statement at top level, outside any function.
+int x = 3;
+int main() {
+  return 0;
+}

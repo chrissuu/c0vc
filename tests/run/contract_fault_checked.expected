@@ -1,0 +1,2 @@
+stderr: error: division by zero
+status: arithmetic error (SIGFPE)

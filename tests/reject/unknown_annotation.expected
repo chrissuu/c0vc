@@ -1,0 +1,1 @@
+unknown_annotation.c0:4:3: error: unknown annotation `@invariant` (expected @requires, @ensures, @loop_invariant or @assert)

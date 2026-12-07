@@ -1,0 +1,7 @@
+// Checks: an int function that can reach its end without returning.
+int f(int x) {
+  if (x > 0) return 1;
+}
+int main() {
+  return f(1);
+}

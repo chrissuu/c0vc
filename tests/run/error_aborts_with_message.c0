@@ -1,0 +1,10 @@
+// error(msg) prints its message and aborts. Expected: SIGABRT with the
+// message on stderr.
+int checked(int x) {
+  if (x < 0) error("negative input");
+  return x;
+}
+int main() {
+  checked(4);
+  return checked(-4);
+}

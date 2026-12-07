@@ -1,0 +1,1 @@
+struct_local_variable.c0:4:3: error: local variable must have a small type, not `struct point`

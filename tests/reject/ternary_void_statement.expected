@@ -1,0 +1,1 @@
+ternary_void_statement.c0:6:3: error: ternary expression cannot have type `void`

@@ -1,0 +1,6 @@
+// Checks: an unknown annotation keyword is an error, not a comment.
+// args: -d
+int main() {
+  //@invariant 1 > 0;
+  return 0;
+}

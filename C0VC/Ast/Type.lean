@@ -1,5 +1,6 @@
 import C0VC.Ast.ElabbedAst
 import C0VC.Ast.TypedAst
+import C0VC.Utils.Diag
 import Std.Data.HashMap
 
 open C0VC.ElabbedAst
@@ -68,7 +69,7 @@ def collectSEnv (program : Program) : Except String SEnv :=
           .ok env
       | .sdefn name fields =>
           if env.contains name then
-            .error s!"struct {name} declared more than once"
+            .error s!"struct `{name}` is defined more than once"
           else
             .ok (env.insert name fields)
       | _ => .ok env)
@@ -96,11 +97,11 @@ where
   go : Nat → List String → String → Except String Unit
     | fuel, stack, name =>
       if stack.contains name then
-        .error s!"cyclic struct definition involving struct {name}"
+        .error s!"struct `{name}` contains itself"
       else
         match senv.get? name, fuel with
-        | none, _ => .error s!"struct {name} used before declaration"
-        | some _, 0 => .error s!"cyclic struct definition involving struct {name}"
+        | none, _ => .error s!"struct `{name}` is used before it is defined"
+        | some _, 0 => .error s!"struct `{name}` contains itself"
         | some fields, fuel + 1 =>
             fields.forM (fun (tau, _) =>
               (valueStructDeps tau).forM (fun dep => go fuel (name :: stack) dep))
@@ -117,23 +118,23 @@ def tcMainFn (program : Program) : Except String Unit := do
   let fnNames := collectFnDefNames program
   let mainFns := fnNames.filter (λ fname => fname == "main")
   let _ ← match List.length mainFns with
-    | 0 => .error "Could not find a main function"
+    | 0 => .error "no `main` function"
     | 1 => .ok ()
-    | _ => .error "Found more than one main function"
+    | _ => .error "more than one `main` function"
   let fenv := collectFEnv program
   match fenv.get? "main" with
   | some info =>
     let _ ← if info.params.isEmpty then
       .ok ()
     else
-      .error "main function must not take parameters"
+      .error "`main` must not take parameters"
 
     let _ ← if (tauEq info.retType .int) then
       .ok ()
     else
-      .error "main function must return an int"
+      .error "`main` must return `int`"
 
-  | none => .error "Could not find a main function"
+  | none => .error "no `main` function"
 
 structure VarInfo where
   name : String
@@ -148,12 +149,12 @@ def insertVEnv (venv : VEnv) (name : String) (varType : Tau) (initialized : Bool
 def markVEnvInitialized (venv : VEnv) (name : String) : Except String VEnv :=
   match venv.get? name with
   | some info => .ok (venv.insert name { info with initialized := true })
-  | none => .error s!"variable {name} used before decl"
+  | none => .error s!"variable `{name}` is used before it is declared"
 
 def tcVarDeclared (venv : VEnv) (name : String) : Except String VarInfo :=
   match venv.get? name with
   | some info => .ok info
-  | none => .error s!"variable {name} used before decl"
+  | none => .error s!"variable `{name}` is used before it is declared"
 
 def tcVarReadable (venv : VEnv) (name : String) : Except String VarInfo :=
   match venv.get? name with
@@ -161,8 +162,8 @@ def tcVarReadable (venv : VEnv) (name : String) : Except String VarInfo :=
     if info.initialized then
       .ok info
     else
-      .error s!"variable {name} used before initialized"
-  | none => .error s!"variable {name} is not declared"
+      .error s!"variable `{name}` is used before it is initialized"
+  | none => .error s!"variable `{name}` is not declared"
 
 def mergeVEnvAfterBranches (before thenEnv elseEnv : VEnv) : VEnv :=
   before.toList.foldl
@@ -189,7 +190,7 @@ def tcIntLitRange (n : Int) : Except String Unit :=
   if intLitInRange n then
     .ok ()
   else
-    .error s!"integer literal {n} is outside int range"
+    .error s!"integer literal {n} is out of range for `int`"
 
 
 def ppTau : Tau → String := Print.ppTau
@@ -201,9 +202,9 @@ def tauContainsVoidOrString : Tau → Bool
 
 def tcValueTypeValid (tau : Tau) (ctx : String) : Except String Unit :=
   if tauContainsVoidOrString tau then
-    .error s!"{ctx} cannot contain void or string"
+    .error s!"{ctx} cannot have type `{ppTau tau}`"
   else if tauEq tau .null then
-    .error s!"{ctx} cannot have null type"
+    .error s!"{ctx} cannot have the type of `NULL`"
   else
     .ok ()
 
@@ -222,7 +223,7 @@ def tcStructSizeKnown (senv : SEnv) (tau : Tau) (ctx : String) : Except String U
       if senv.contains name then
         .ok ()
       else
-        .error s!"{ctx} needs definition of struct {name}"
+        .error s!"{ctx} needs the definition of struct `{name}`"
   | none => .ok ()
 
 def tcStructFieldTypeKnown (senv : SEnv) (tau : Tau) : Except String Unit :=
@@ -274,13 +275,13 @@ def mkTLValue (node : C0VC.TypedAst.LValue) (tau : Tau) : C0VC.TypedAst.TypedLVa
 def lookupStructFields (senv : SEnv) (name : String) : Except String (List Field) :=
   match senv.get? name with
   | some fields => .ok fields
-  | none => .error s!"struct {name} used before declaration"
+  | none => .error s!"struct `{name}` is used before it is defined"
 
 def lookupField (senv : SEnv) (structName fieldName : String) : Except String Tau := do
   let fields ← lookupStructFields senv structName
   match fields.find? (fun (_, name) => name == fieldName) with
   | some (tau, _) => .ok tau
-  | none => .error s!"struct {structName} has no field {fieldName}"
+  | none => .error s!"struct `{structName}` has no field `{fieldName}`"
 
 def tcAllocType (senv : SEnv) (tau : Tau) (ctx : String) : Except String Unit := do
   let _ ← tcValueTypeValid tau ctx
@@ -290,13 +291,14 @@ def tcSmallType (tau : Tau) (ctx : String) : Except String Unit :=
   if tauIsSmall tau then
     .ok ()
   else
-    .error s!"{ctx} must have small type"
+    if tauEq tau .void then .error s!"{ctx} cannot have type `void`"
+    else .error s!"{ctx} must have a small type, not `{ppTau tau}`"
 
 def tcReturnType (tau : Tau) : Except String Unit :=
   if tauIsReturnable tau then
     .ok ()
   else
-    .error "function return type must be small"
+    .error "function return type must be a small type (not a struct)"
 
 def tcParamTypesSmall (params : List Param) : Except String Unit :=
   params.forM (fun (tau, _) => do
@@ -320,11 +322,7 @@ deriving Inhabited
 
 /-- Prefix an error message with a source location, unless it already has one. -/
 def locateError (span? : Option C0VC.Utils.SrcSpan.SrcSpan) (msg : String) : String :=
-  match span? with
-  | some span =>
-      if msg.startsWith s!"{span.fileName}:" then msg
-      else s!"{span.fileName}:{span.startLoc.line}:{span.startLoc.col}: {msg}"
-  | none => msg
+  C0VC.Utils.Diag.locate span? msg
 
 mutual
 def tcExpr (senv : SEnv) (fenv : FEnv) (ctx : ExprCtx) (mexpr : MarkedExpr) (venv : VEnv) :
@@ -380,12 +378,15 @@ def tcExprCore (senv : SEnv) (fenv : FEnv) (ctx : ExprCtx) (mexpr : MarkedExpr) 
     if binopArgTypesOk op tlhs.tau trhs.tau then
       .ok (mkTExpr (.binop op tlhs trhs) (binopType op))
     else
-      .error "binary operator arguments have invalid types"
+      .error s!"invalid operand types for `{Print.ppBinOp op}`: `{ppTau tlhs.tau}` and `{ppTau trhs.tau}`"
 
   | .ternary test thenVal elseVal =>
     let ttest ← tcExpr senv fenv ctx test venv
     if not (tauEq ttest.tau .bool) then
-      .error "ternary condition must have type bool"
+      -- `!e` is elaborated as `e ? false : true`.
+      match thenVal.node, elseVal.node with
+      | .falseLit, .trueLit => .error s!"operand of `!` must have type `bool`, not `{ppTau ttest.tau}`"
+      | _, _ => .error s!"condition of `?:` must have type `bool`, not `{ppTau ttest.tau}`"
     let tthen ← tcExpr senv fenv ctx thenVal venv
     let telse ← tcExpr senv fenv ctx elseVal venv
     if tauEq tthen.tau telse.tau then
@@ -396,14 +397,14 @@ def tcExprCore (senv : SEnv) (fenv : FEnv) (ctx : ExprCtx) (mexpr : MarkedExpr) 
     else if tauEq telse.tau .null && tauIsRef tthen.tau then
       .ok (mkTExpr (.ternary ttest tthen (coerceNullTo tthen.tau telse)) tthen.tau)
     else
-      .error "ternary branches have different types"
+      .error "branches of conditional expression have different types"
 
   | .call fname args =>
     if venv.contains fname then
-      .error s!"cannot call {fname}: name refers to a local variable"
+      .error s!"cannot call `{fname}`: the name refers to a local variable"
     else
       match fenv.get? fname with
-      | none => .error s!"function {fname} used before decl"
+      | none => .error s!"function `{fname}` is used before it is declared"
       | some info =>
         let targs ← tcCallArgs senv fenv ctx fname args info.params venv
         .ok (mkTExpr (.call fname targs) info.retType)
@@ -448,7 +449,7 @@ def tcExprCore (senv : SEnv) (fenv : FEnv) (ctx : ExprCtx) (mexpr : MarkedExpr) 
     if tauEq tsize.tau .int then
       .ok (mkTExpr (.allocArray type tsize) (.array type))
     else
-      .error "alloc_array size must have type int"
+      .error "alloc_array size must have type `int`"
   | .deref ptr =>
     let tptr ← tcExpr senv fenv ctx ptr venv
     match tptr.tau with
@@ -458,7 +459,7 @@ def tcExprCore (senv : SEnv) (fenv : FEnv) (ctx : ExprCtx) (mexpr : MarkedExpr) 
     let tarr ← tcExpr senv fenv ctx arr venv
     let tindex ← tcExpr senv fenv ctx index venv
     if not (tauEq tindex.tau .int) then
-      .error "array index must have type int"
+      .error "array index must have type `int`"
     match tarr.tau with
     | .array tau => .ok (mkTExpr (.arrAccess tarr tindex) tau)
     | _ => .error "array access operand must have array type"
@@ -532,7 +533,7 @@ def tcLValueCore (senv : SEnv) (fenv : FEnv) (ctx : ExprCtx) (mlv : MarkedLValue
     let tarr ← tcLValue senv fenv ctx arr venv
     let tindex ← tcExpr senv fenv ctx index venv
     if not (tauEq tindex.tau .int) then
-      .error "array index must have type int"
+      .error "array index must have type `int`"
     match tarr.tau with
     | .array tau => .ok (mkTLValue (.arrAccess tarr tindex) tau)
     | _ => .error "array lvalue access operand must have array type"
@@ -565,8 +566,8 @@ def tcCallArgs (senv : SEnv) (fenv : FEnv) (ctx : ExprCtx) (fname : String)
       let trest ← tcCallArgs senv fenv ctx fname restArgs restParams venv
       .ok (coerceNullTo expected targ :: trest)
     else
-      .error s!"argument to {fname} must have type {ppTau expected}"
-  | _, _ => .error s!"function {fname} called with wrong number of arguments"
+      .error s!"argument to `{fname}` must have type `{ppTau expected}`"
+  | _, _ => .error s!"function `{fname}` is called with the wrong number of arguments"
 termination_by (sizeOf args, 2)
 decreasing_by
   all_goals simp_wf
@@ -592,15 +593,15 @@ def tcExprHasType (senv : SEnv) (fenv : FEnv) (ctx : ExprCtx) (mexpr : MarkedExp
   if tauAssignable expected actual.tau then
     .ok (coerceNullTo expected actual)
   else
-    .error s!"{what} must have type {ppTau expected}"
+    .error (locateError mexpr.span s!"{what} must have type `{ppTau expected}`, not `{ppTau actual.tau}`")
 
 def tcAnno (senv : SEnv) (fenv : FEnv) (ret : Tau) (anno : MarkedAnno) (venv : VEnv) :
     Except String C0VC.TypedAst.Anno := do
   match anno.node with
-  | .requires e => .ok (.requires (← tcExpr senv fenv .contract e venv))
-  | .ensures e => .ok (.ensures (← tcExpr senv fenv (.postcondition ret) e venv))
-  | .asserts e => .ok (.asserts (← tcExpr senv fenv .contract e venv))
-  | .loopInvariant e => .ok (.loopInvariant (← tcExpr senv fenv .contract e venv))
+  | .requires e => .ok (.requires (← tcExprHasType senv fenv .contract e venv .bool "@requires condition"))
+  | .ensures e => .ok (.ensures (← tcExprHasType senv fenv (.postcondition ret) e venv .bool "@ensures condition"))
+  | .asserts e => .ok (.asserts (← tcExprHasType senv fenv .contract e venv .bool "@assert condition"))
+  | .loopInvariant e => .ok (.loopInvariant (← tcExprHasType senv fenv .contract e venv .bool "@loop_invariant condition"))
 
 def assignOpToBinOp : AssignOp → Option BinOp
   | .assign => none
@@ -661,7 +662,7 @@ def tcAssign (senv : SEnv) (fenv : FEnv) (lhs : MarkedLValue) (val : MarkedExpr)
       let venv' ← markVEnvInitialized venv varName
       .ok (.assign (mkTLValue (.var varName) varInfo.varType) (coerceNullTo varInfo.varType tval), venv')
     else
-      .error s!"assigning to {varName} an expression of different type"
+      .error s!"cannot assign a value of a different type to `{varName}`"
   | _ =>
     let tlhs ← tcLValue senv fenv .code lhs venv
     let _ ← tcSmallType tlhs.tau "assignment target"
@@ -670,7 +671,7 @@ def tcAssign (senv : SEnv) (fenv : FEnv) (lhs : MarkedLValue) (val : MarkedExpr)
     if tauAssignable tlhs.tau tval.tau then
       .ok (.assign tlhs (coerceNullTo tlhs.tau tval), venv)
     else
-      .error s!"assigning expression of type {ppTau tval.tau} to lvalue of type {ppTau tlhs.tau}"
+      .error s!"cannot assign a value of type `{ppTau tval.tau}` to a location of type `{ppTau tlhs.tau}`"
 
 mutual
 def tcMStm (senv : SEnv) (fenv : FEnv) (expectedRet : Tau) (mstm : MarkedStm) (venv : VEnv) :
@@ -707,10 +708,10 @@ def tcMStmCore (senv : SEnv) (fenv : FEnv) (expectedRet : Tau) (mstm : MarkedStm
 
   | .declare varName varType init body =>
     if venv.contains varName then
-      .error s!"variable {varName} declared more than once"
+      .error s!"variable `{varName}` is declared more than once"
     let _ ← tcValueTypeValid varType "local variable"
     if tauEq varType .void then
-      .error s!"cannot have a value of type void"
+      .error s!"cannot have a value of type `void`"
     let _ ← tcSmallType varType "local variable"
     let (tinit, venvForBody) ←
       match init with
@@ -718,7 +719,7 @@ def tcMStmCore (senv : SEnv) (fenv : FEnv) (expectedRet : Tau) (mstm : MarkedStm
         let tinit ← tcExpr senv fenv .code initVal venv
         let _ ← tcSmallType tinit.tau "initializer"
         if not (tauAssignable varType tinit.tau) then
-          .error s!"assigning to {varName} an expression of different type"
+          .error s!"cannot assign a value of a different type to `{varName}`"
         .ok (some (coerceNullTo varType tinit), insertVEnv venv varName varType true)
       | none =>
         .ok (none, insertVEnv venv varName varType false)
@@ -736,10 +737,10 @@ def tcMStmCore (senv : SEnv) (fenv : FEnv) (expectedRet : Tau) (mstm : MarkedStm
       let (_, wrap, tlhs') := materializeAsopLValue 0 tlhs
       let lhsExpr := tlhs'.toExpr
       if not (binopArgTypesOk binop lhsExpr.tau tvalue.tau) then
-        .error "compound assignment arguments have invalid types"
+        .error "operands of compound assignment have invalid types"
       let rhsTau := binopType binop
       if not (tauAssignable tlhs'.tau rhsTau) then
-        .error s!"assigning expression of type {ppTau rhsTau} to lvalue of type {ppTau tlhs'.tau}"
+        .error s!"cannot assign a value of type `{ppTau rhsTau}` to a location of type `{ppTau tlhs'.tau}`"
       let rhs := mkTExpr (.binop binop lhsExpr tvalue) rhsTau
       .ok (wrap (.assign tlhs' rhs), venv)
 
@@ -747,19 +748,21 @@ def tcMStmCore (senv : SEnv) (fenv : FEnv) (expectedRet : Tau) (mstm : MarkedStm
     match valOpt with
     | some val =>
       let tval ← tcExpr senv fenv .code val venv
-      if tauEq tval.tau .void then
-        .error "cannot return a void type as a value of a return statement"
+      if tauEq expectedRet .void then
+        .error "a `void` function cannot return a value"
+      else if tauEq tval.tau .void then
+        .error "cannot return a value of type `void`"
       else if not (tauIsSmall tval.tau) then
-        .error "return value must have small type"
+        .error "return value must have a small type (not a struct)"
       else if tauAssignable expectedRet tval.tau then
         .ok (.ret (some (coerceNullTo expectedRet tval)), initializeAllVEnv venv)
       else
-        .error "return type does not match function return type"
+        .error s!"returned value has type `{ppTau tval.tau}`, but the function returns `{ppTau expectedRet}`"
     | none =>
       if tauEq expectedRet .void then
         .ok (.ret none, initializeAllVEnv venv)
       else
-        .error "return type does not match function return type"
+        .error s!"missing return value; the function returns `{ppTau expectedRet}`"
 
   | .seq first rest =>
     let (tfirst, venv') ← tcMStm senv fenv expectedRet first venv
@@ -772,7 +775,7 @@ def tcMStmCore (senv : SEnv) (fenv : FEnv) (expectedRet : Tau) (mstm : MarkedStm
       let _ ← tcSmallType te.tau "expression statement"
     match e.node with
     | .ternary .. =>
-      if tauEq te.tau .void then .error "ternary exp as stm cannot have void types"
+      if tauEq te.tau .void then .error "conditional expression used as a statement cannot have type `void`"
       else .ok (.expr te, venv)
     | _ =>
       .ok (.expr te, venv)
@@ -841,14 +844,14 @@ def tcReturnedValuesHaveType (expectedRet : Tau) (tbody : List C0VC.TypedAst.Stm
   if (collectReturnedValueOpts tbody).all (returnedValueOptHasType expectedRet) then
     .ok ()
   else
-    .error "return type does not match function return type"
+    .error "returned value does not match the function's return type"
 
 def tcFunctionDef (structs : List (String × List Field)) (senv : SEnv) (fenv : FEnv) (fdefn : FunctionDef) : Except String C0VC.TypedAst.FunctionDef := do
   let _ ← tcFunctionSignature fdefn.retType fdefn.params
   let venv ← fdefn.params.foldlM
     (fun env (varType, name) =>
       if env.contains name then
-        .error s!"variable {name} declared more than once"
+        .error s!"variable `{name}` is declared more than once"
       else
         .ok (insertVEnv env name varType true))
     {}
@@ -864,7 +867,7 @@ def tcFunctionDef (structs : List (String × List Field)) (senv : SEnv) (fenv : 
   if typedBodyGuaranteedReturn tbody || tauEq fdefn.retType .void then
     .ok { retType := fdefn.retType, fname := fdefn.fname, params := fdefn.params, body := tbody, annotations := tannotations, structs := structs, external := false }
   else
-    .error "Could not find a return statement in function definition"
+    .error s!"function `{fdefn.fname}` may finish without returning a value"
 
 def tcGDecl (structs : List (String × List Field)) (senv : SEnv) (fenv : FEnv) : GDecl → Except String (Option C0VC.TypedAst.FunctionDef)
   | .fdecl retType fname params external annotations => do
@@ -883,7 +886,7 @@ def tcGDecl (structs : List (String × List Field)) (senv : SEnv) (fenv : FEnv) 
 
 def tcStructDeclFields (visibleSenv : SEnv) (name : String) (fields : List Field) : Except String Unit :=
   fields.forM (fun (tau, fieldName) => do
-    let _ ← tcValueTypeValid tau s!"field {fieldName} of struct {name}"
+    let _ ← tcValueTypeValid tau s!"field `{fieldName}` of struct `{name}`"
     tcStructFieldTypeKnown visibleSenv tau)
 
 mutual
@@ -963,7 +966,7 @@ def tcEnsuresNotAssigned (f : C0VC.TypedAst.FunctionDef) : Except String Unit :=
         match e.vars.find? assigned.contains with
         | some name =>
             throw (locateError e.span
-              s!"{f.fname} assigns {name}, which occurs in an @ensures clause; C0 does not allow assigning to variables in a postcondition")
+              s!"`{f.fname}` assigns `{name}`, which occurs in an @ensures clause; C0 does not allow assigning to variables in a postcondition")
         | none => pure ()
     | _ => pure ()
 

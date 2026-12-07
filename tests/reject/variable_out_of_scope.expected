@@ -1,0 +1,1 @@
+variable_out_of_scope.c0:6:10: error: variable `x` is not declared

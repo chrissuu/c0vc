@@ -1,0 +1,2 @@
+stderr: error: division overflow
+status: arithmetic error (SIGFPE)

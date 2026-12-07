@@ -1,0 +1,11 @@
+// Arrays are references: assigning an array variable copies the reference,
+// so a write through B is visible through A. Expected: 9.
+void set(int[] C) {
+  C[1] = 9;
+}
+int main() {
+  int[] A = alloc_array(int, 3);
+  int[] B = A;
+  set(B);
+  return A[1];
+}

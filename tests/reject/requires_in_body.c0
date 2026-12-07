@@ -1,0 +1,7 @@
+// Checks: @requires inside a function body.
+// args: -d
+int main() {
+  int x = 1;
+  //@requires x > 0;
+  return x;
+}

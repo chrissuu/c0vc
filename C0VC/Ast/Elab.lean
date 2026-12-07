@@ -67,12 +67,12 @@ where
   go : Nat → Std.HashSet String → Tau → Except String Tau
     | fuel, seen, .typeName name =>
         if seen.contains name then
-          .error s!"cyclic typedef involving `{name}`"
+          .error s!"type `{name}` is defined in terms of itself"
         else
           match env.get? name, fuel with
           | some tau, fuel + 1 => go fuel (seen.insert name) tau
-          | some _, 0 => .error s!"cyclic typedef involving `{name}`"
-          | none, _ => .error s!"unknown typedef `{name}`"
+          | some _, 0 => .error s!"type `{name}` is defined in terms of itself"
+          | none, _ => .error s!"unknown type `{name}`"
     | fuel, seen, .ptr tau => do .ok (.ptr (← go fuel seen tau))
     | fuel, seen, .array tau => do .ok (.array (← go fuel seen tau))
     | _, _, tau => .ok tau
@@ -235,7 +235,7 @@ def elabMStm (env : Env) (tc : TempCounter) (mstm : MarkedStm) : Except String (
     .ok (tc'', mkElabStm (.seq first' rest') span)
   | .declare varName tau init value =>
     if env.contains varName then
-      throw "Variable cannot have the same name as a type"
+      throw s!"variable `{varName}` has the same name as a type"
     let t ← elabTypeName env tau
     let init' ← init.mapM (elabMExpr env)
     let (tc', value') ← elabMStm env tc value
@@ -265,7 +265,7 @@ def elabMStm (env : Env) (tc : TempCounter) (mstm : MarkedStm) : Except String (
     match h' : init.node with
     | .declare varName tau initVal initBody =>
       if env.contains varName then
-        throw "Variable cannot have the same name as a type"
+        throw s!"variable `{varName}` has the same name as a type"
       let t ← elabTypeName env tau
       let initVal' ← initVal.mapM (elabMExpr env)
       let (tc, initBody') ← elabMStm env tc initBody
@@ -337,11 +337,13 @@ def registerFn
       .ok (fenv.insert fname { retType, paramTypes, defined, external })
   | some info =>
       if not (fnSigEq retType paramTypes info) then
-        .error s!"function {fname} declared with inconsistent types"
+        if fname == "main" && !paramTypes.isEmpty then .error "`main` must not take parameters"
+        else if fname == "main" then .error "`main` must return `int`"
+        else .error s!"function `{fname}` is declared with different types"
       else if defined && info.external && not external then
-        .error s!"function {fname} cannot define an external function"
+        .error s!"function `{fname}` is declared in a library header and cannot be defined"
       else if defined && info.defined then
-        .error s!"function {fname} defined more than once"
+        .error s!"function `{fname}` is defined more than once"
       else
         .ok (fenv.insert fname { info with defined := info.defined || defined, external := info.external || external })
 
@@ -478,25 +480,25 @@ def checkReferencedFnsDefined (fenv : FnEnv) (referenced : Std.HashSet String) :
           if info.defined || info.external then
             .ok ()
           else
-            .error s!"function {fname} declared and referenced but never defined")
+            .error s!"function `{fname}` is used but never defined")
     (.ok ())
 
 def checkFnNameNotTypedef (fname : String) (env : Env) : Except String Unit := do
   if env.contains fname then
-    .error "Found a function sharing a name with a typedef"
+    .error s!"function `{fname}` has the same name as a type"
   else
     .ok ()
 
 def checkTypedefNameNotFunction (alias : String) (fenv : FnEnv) : Except String Unit := do
   if fenv.contains alias then
-    .error "Found a typedef sharing a name with a function"
+    .error s!"type `{alias}` has the same name as a function"
   else
     .ok ()
 
 def checkFnParamNamesNotTypedef (params : List Param) (env : Env) : Except String Unit := do
   params.forM (λ (_, paramName) =>
     if env.contains paramName then
-      .error "Param name is the name of a typedef"
+      .error s!"parameter `{paramName}` has the same name as a type"
     else
       .ok ())
 
@@ -504,7 +506,7 @@ def checkParamNamesUnique (params : List Param) : Except String Unit := do
   let _ ← List.foldlM
     (λ (seenParams : Std.HashSet String) (_, param) =>
       if seenParams.contains param then
-        .error "Function contains non-unique param names"
+        .error s!"parameter `{param}` is declared more than once"
       else
         .ok (seenParams.insert param))
     {}
@@ -514,7 +516,7 @@ def checkParamNamesUnique (params : List Param) : Except String Unit := do
 def checkParamTypesNotVoid (params : List Param) : Except String Unit := do
   params.forM (λ (tau, _) =>
     if tauEq tau .void then
-      .error "Param type cannot be of type void"
+      .error "parameters cannot have type `void`"
     else
       .ok ())
 
@@ -528,7 +530,7 @@ def checkFieldNamesUnique (fields : List Field) : Except String Unit := do
   let _ ← List.foldlM
     (λ (seenFields : Std.HashSet String) (_, field) =>
       if seenFields.contains field then
-        .error "Struct contains non-unique field names"
+        .error s!"field `{field}` is declared more than once"
       else
         .ok (seenFields.insert field))
     {}
@@ -538,7 +540,7 @@ def checkFieldNamesUnique (fields : List Field) : Except String Unit := do
 def checkFieldTypesNotVoid (fields : List Field) : Except String Unit := do
   fields.forM (λ (tau, _) =>
     if tauEq tau .void then
-      .error "Field type cannot be of type void"
+      .error "struct fields cannot have type `void`"
     else
       .ok ())
 
@@ -586,9 +588,9 @@ def elabGDecl (gdecl : GDecl) (env : Env) : Except String (GDecl × Env) := do
   | .typedef tau alias =>
     let t ← elabTypeName env tau
     let _ ← if env.contains alias then
-      .error "typedef aliases must be unique"
+      .error s!"type `{alias}` is defined more than once"
     if tauEq t .void then
-      .error "typedef cannot alias void"
+      .error s!"type `{alias}` cannot be an alias for `void`"
     else
       .ok (.typedef t alias, env.insert alias t)
   | .sdecl name =>
@@ -606,17 +608,17 @@ def checkCallsDeclared (fenv : FnEnv) (calledFns : Std.HashSet String) : Except 
       if fenv.contains fname then
         .ok ()
       else
-        .error s!"function {fname} used before decl")
+        .error s!"function `{fname}` is used before it is declared")
     (.ok ())
 
 private def registerHeaderGDecl (fenv : FnEnv) : GDecl → Except String FnEnv
   | .fdecl retType fname params _ =>
       if fname == "main" then
-        .error "Headers cannot declare main function"
+        .error "library headers cannot declare `main`"
       else
         registerFn fenv fname retType params false true
   | .fdefn .. =>
-      .error "Function definitions are not allowed in header files"
+      .error "library headers cannot define functions"
   | .typedef .. => .ok fenv
   | .sdecl .. | .sdefn .. => .ok fenv
 

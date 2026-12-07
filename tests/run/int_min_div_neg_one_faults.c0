@@ -1,0 +1,7 @@
+// INT_MIN / -1 overflows (2^31 is not representable); C0 makes it an
+// arithmetic error rather than wrapping. Expected: SIGFPE.
+int main() {
+  int min = -2147483648;
+  int m = -1;
+  return min / m;
+}

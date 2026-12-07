@@ -1,0 +1,1 @@
+duplicate_typedef.c0: error: type `num` is defined more than once

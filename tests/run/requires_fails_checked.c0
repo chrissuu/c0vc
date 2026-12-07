@@ -1,0 +1,10 @@
+// args: -d
+// With -d, a violated @requires aborts at the call. Expected: SIGABRT.
+int id_nat(int x)
+//@requires x >= 0;
+{
+  return x;
+}
+int main() {
+  return id_nat(-1);
+}

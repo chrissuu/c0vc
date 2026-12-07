@@ -1,0 +1,1 @@
+missing_semicolon.c0:4:3: error: expected ';' after simple statement, found `return`

@@ -1,0 +1,5 @@
+// Checks: a character literal holding more than one character.
+int main() {
+  char c = 'ab';
+  return 0;
+}

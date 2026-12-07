@@ -1,0 +1,10 @@
+// Without -d the violated @ensures is not checked. Expected: -3.
+int abs_val(int x)
+//@ensures \result >= 0;
+{
+  if (x < 0) return x;   // bug: should negate
+  return x;
+}
+int main() {
+  return abs_val(-3);
+}

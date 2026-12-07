@@ -6,6 +6,7 @@ import C0VC.Parser
 import C0VC.Ast.ParsedAst
 import C0VC.Lexer
 import C0VC.Utils.SrcSpan
+import C0VC.Utils.Diag
 
 namespace C0VC.Parse
 
@@ -278,7 +279,7 @@ partial def parsePrimary : P MarkedExpr :=
     parseLengthExpr,
     parseFCall,
     parseVar,
-    throwUnexpectedWithMessage none "expected expression atom"
+    throwUnexpectedWithMessage none "expected an expression"
   ]
 
 partial def parsePostfixOpCore : P (MarkedExpr → Expr) :=
@@ -531,7 +532,7 @@ def parseLValue : P (ParsedLValue × Option SrcSpan) :=
 def parseIncr : P MarkedStm := do
   let (lhs, varSpan) ← parseLValue
   if lhs.startsWithBareDeref then
-    throwUnexpectedWithMessage none "'*x++' is not valid syntax; write '(*x)++' if the dereference is the lvalue"
+    throwUnexpectedWithMessage none "`*x++` is not valid syntax; write `(*x)++` if the dereference is the lvalue"
   let incrTok ← expectKindTokMsg (only .incr) "expected '++' after identifier"
 
   let node :=
@@ -548,7 +549,7 @@ def parseDecr : P MarkedStm := do
 
   -- this *x-- (and its variations) is slightly ambiguous due to binding, so we reject this form
   if lhs.startsWithBareDeref then
-    throwUnexpectedWithMessage none "'*x--' is not valid syntax; write '(*x)--' if the dereference is the lvalue"
+    throwUnexpectedWithMessage none "`*x--` is not valid syntax; write `(*x)--` if the dereference is the lvalue"
   let decrTok ← expectKindTokMsg (only .decr) "expected '--' after identifier"
   let node :=
     .decr lhs.lvalue
@@ -852,25 +853,45 @@ def runParser {a : Type} (p : P a) (tokens : List Tok) : Except String a :=
   -- Accept optional lexer-emitted EOF token, then require end of token stream.
   match Parser.run (p <* optional eofTok <* endOfInput) (Parser.Stream.mkOfList tokens) with
   | .ok _ x => .ok x
-  | .error _ err => .error s!"parse error: {err}"
+  | .error _ err => .error err
 
-private def streamLocation (s : TokStream) : String :=
-  match s.input.head? with
-  | some tok =>
-      let span := tok.span
-      s!"{span.fileName}:{span.startLoc.line}:{span.startLoc.col}: parse error near {C0VC.Token.Print.ppTokenKind tok.kind}"
-  | none => "parse error at end of input"
+/--
+A parse error at `input`. Parser messages are built from the inside out, as
+`unexpected token; expected ';' after ...; while parsing ...`, so the first
+`expected ...` part is the most specific one.
+-/
+private def parseError (input : List Tok) (err : String) : String :=
+  let parts := (err.splitOn "; ").map fun part =>
+    if part.startsWith "unexpected end of input: " then (part.drop "unexpected end of input: ".length).toString
+    else if part.startsWith "unexpected token: " then (part.drop "unexpected token: ".length).toString
+    else part
+  let found := match input.head? with
+    | some tok => C0VC.Token.Print.describeTokenKind tok.kind
+    | none => "end of input"
+  let specific := parts.find? fun part => !part.startsWith "while parsing" && !part.startsWith "unexpected"
+  let context := parts.find? (·.startsWith "while parsing ")
+  let msg := match specific, context with
+    | some expected, _ =>
+        if expected.startsWith "expected" then s!"{expected}, found {found}" else expected
+    | none, some "while parsing expression" => s!"expected an expression, found {found}"
+    | none, some "while parsing global declaration" =>
+        s!"expected a function, struct or typedef declaration, found {found}"
+    | none, ctx =>
+        match input.head?.map (·.kind), ctx with
+        | some (C0VC.Token.TokenKind.typeIdent name), _ => s!"`{name}` is a type name and cannot be used here"
+        | _, some ctx => s!"unexpected {found} {ctx}"
+        | _, none => s!"unexpected {found}"
+  match input.head? with
+  | some tok => C0VC.Utils.Diag.errorAtSpan tok.span msg
+  | none => msg
 
 def parseProgramFromTokens (tokens : List Tok) : Except String Program := do
   let decls := Parser.foldl (fun acc decl => decl :: acc) [] parseGdecl
-  match runParser decls tokens with
-  | .ok program => .ok (List.reverse program)
-  | .error e =>
-      -- The declaration loop backtracks over the declaration that failed, so
-      -- parse that declaration again to report its own error and position.
-      match Parser.run decls (Parser.Stream.mkOfList tokens) with
-      | .ok rest _ =>
-          match Parser.run parseGdecl rest with
-          | .error failed err => .error s!"{streamLocation failed}: {err}"
-          | .ok _ _ => .error s!"{streamLocation rest}: {e}"
-      | .error failed err => .error s!"{streamLocation failed}: {err}"
+  match Parser.run (decls <* optional eofTok <* endOfInput) (Parser.Stream.mkOfList tokens) with
+  | .ok _ program => .ok (List.reverse program)
+  | .error failed err =>
+      -- Report the failure that got furthest: the declaration loop backtracks
+      -- over a declaration that fails, but that is where the error is.
+      match failed.furthest with
+      | some f => if f.pos ≥ failed.pos then .error (parseError f.input f.msg) else .error (parseError failed.input err)
+      | none => .error (parseError failed.input err)

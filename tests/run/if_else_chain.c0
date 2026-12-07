@@ -1,0 +1,11 @@
+// if / else if / else picks the first matching branch.
+// grade(95)=4, grade(85)=3, grade(75)=2, grade(10)=1. Expected: 4321.
+int grade(int s) {
+  if (s >= 90) return 4;
+  else if (s >= 80) return 3;
+  else if (s >= 70) return 2;
+  else return 1;
+}
+int main() {
+  return grade(95) * 1000 + grade(85) * 100 + grade(75) * 10 + grade(10);
+}

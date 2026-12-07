@@ -1,6 +1,7 @@
 import C0VC.Ast.TypedAst
 import C0VC.StrataBoole.IR
 import C0VC.StrataBoole.Struct
+import C0VC.Utils.Diag
 import Std.Data.HashMap
 import Std.Data.HashSet
 
@@ -143,9 +144,7 @@ deriving Inhabited
 /-! ## Helpers -/
 
 private def locate (span? : Option SrcSpan) (msg : String) : String :=
-  match span? with
-  | some span => s!"{span.fileName}:{span.startLoc.line}:{span.startLoc.col}: {msg}"
-  | none => msg
+  C0VC.Utils.Diag.locate span? msg
 
 private def fail (msg : String) (span? : Option SrcSpan := none) : M α :=
   throw (locate span? msg)
@@ -187,7 +186,7 @@ private def bindVar (c0Name : String) (tau : Tau) : M String := do
 private def lookupVar (c0Name : String) (span? : Option SrcSpan) : M String := do
   match (← get).scopes.findSome? (·.get? c0Name) with
   | some name => pure name
-  | none => fail s!"internal error: unbound variable {c0Name}" span?
+  | none => fail s!"internal error: unbound variable `{c0Name}`" span?
 
 private def withScope (m : M α) : M α := do
   modify fun st => { st with scopes := {} :: st.scopes }
@@ -228,7 +227,7 @@ private def lowerTau (span? : Option SrcSpan) : CTau → M Tau
   | .string => do
       modify fun st => { st with usesStrings := true }
       pure .string
-  | .void => fail "void has no value representation" span?
+  | .void => fail "`void` has no value" span?
 
 /-- The map holding array elements and pointees of a C0 type. -/
 private def arrayMapOf (span? : Option SrcSpan) : CTau → M String
@@ -238,8 +237,8 @@ private def arrayMapOf (span? : Option SrcSpan) : CTau → M String
   | .string => do
       modify fun st => { st with usesStrings := true }
       pure "aStr"
-  | .struct name => fail s!"struct {name} values cannot be used directly; access a field instead" span?
-  | .void => fail "void values are not stored in memory" span?
+  | .struct name => fail s!"values of type `struct {name}` cannot be used directly; access a field instead" span?
+  | .void => fail "`void` values are not stored in memory" span?
 
 /-- The map holding the struct leaf field at `slot` of `root`. -/
 private def fieldMapOf (span? : Option SrcSpan) (root : String) (slot : Nat) : M String := do
@@ -247,7 +246,7 @@ private def fieldMapOf (span? : Option SrcSpan) (root : String) (slot : Nat) : M
   | some (name, tau) =>
       if tau == .string then modify fun st => { st with usesStrings := true }
       pure name
-  | none => fail s!"internal error: struct {root} has no field in slot {slot}" span?
+  | none => fail s!"internal error: struct `{root}` has no field in slot {slot}" span?
 
 private def structName (span? : Option SrcSpan) : CTau → M String
   | .struct name => pure name
@@ -469,7 +468,7 @@ def lowerExpr (e : CExpr) : M (List Pre × Expr) := do
         let _ ← lowerTau span .string
         let tmp ← freshTemp "str" .string
         pure ([.stmt (.declare tmp .string), .stmt (.havoc tmp)], .var tmp)
-  | .hastag => fail "\\hastag is not supported by the Boole backend" span
+  | .hastag => fail "\\hastag is not supported by the verifier" span
   | .binop op lhs rhs => do
       let (pl, l) ← lowerExpr lhs
       let (pr, r) ← lowerExpr rhs
@@ -603,7 +602,7 @@ def lowerCall (span? : Option SrcSpan) (fname : String) (args : List CExpr) (ret
     M (List Pre × Expr) := do
   let sig ← match (← get).sigs.get? fname with
     | some sig => pure sig
-    | none => fail s!"internal error: unknown function {fname}" span?
+    | none => fail s!"internal error: unknown function `{fname}`" span?
   if (← get).inSpec then
     return ← lowerSpecCall span? fname sig args
   let lowered ← args.attach.mapM fun ⟨arg, hmem⟩ => do
@@ -615,7 +614,7 @@ def lowerCall (span? : Option SrcSpan) (fname : String) (args : List CExpr) (ret
     let declared := match reqSpan? with
       | some span => s!" (declared at line {span.startLoc.line})"
       | none => ""
-    obligation "precondition" s!"precondition of {fname}{declared} may not hold" span? (req.subst σ)
+    obligation "precondition" s!"precondition of `{fname}`{declared} may not hold" span? (req.subst σ)
   match retTau with
   | .void =>
       pure (pre ++ preconditions ++ [.stmt (.call none sig.boogieName argExprs)], .boolLit true)
@@ -639,7 +638,7 @@ def lowerSpecCall (span? : Option SrcSpan) (fname : String) (sig : FnSig) (args 
     | let reason := if sig.ret.isNone then "returns void"
         else if sig.external then "is a header function, which may have side effects"
         else "writes memory or allocates, directly or through a call"
-      fail s!"contracts can only call pure functions, but {fname} {reason}" span?
+      fail s!"contracts can only call pure functions, but `{fname}` {reason}" span?
   let lowered ← args.attach.mapM fun ⟨arg, hmem⟩ => lowerExpr arg
   let argExprs := lowered.map (·.2)
   let σ := (sig.params.map (·.2.1)).zip argExprs
@@ -647,7 +646,7 @@ def lowerSpecCall (span? : Option SrcSpan) (fname : String) (sig : FnSig) (args 
     let declared := match reqSpan? with
       | some span => s!" (declared at line {span.startLoc.line})"
       | none => ""
-    obligation "precondition" s!"precondition of {fname}{declared} may not hold" span? (req.subst σ)
+    obligation "precondition" s!"precondition of `{fname}`{declared} may not hold" span? (req.subst σ)
   -- The heap maps the function reads are added once they are known.
   pure (lowered.flatMap (·.1) ++ preconditions, .fnCall fnName argExprs)
 termination_by (sizeOf args, 2)
@@ -782,17 +781,17 @@ def lowerStm (usesHeap tail : Bool) (stm : CStm) : M (List Stmt) := do
       let (pre, _) ← lowerExpr e
       pure (flush pre)
   | .assert test => checkStm "assert" "assert() may fail" test
-  | .annotation (.asserts test) => checkStm "assert" "//@assert may fail" test
+  | .annotation (.asserts test) => checkStm "assert" "@assert may fail" test
   | .error e => do
       let (pre, _) ← lowerExpr e
       let label ← mkLabel "error" "error() may be reached" e.span
       pure (flush pre ++ [.check label (.boolLit false)])
   | .annotation (.loopInvariant inv) =>
-      fail "a loop invariant must directly follow a loop header, as in `while (c) //@loop_invariant I; { ... }`" inv.span
+      fail "@loop_invariant must directly follow a loop header, as in `while (c) //@loop_invariant I; { ... }`" inv.span
   | .annotation (.requires e) =>
-      fail "//@requires can only annotate a function declaration" e.span
+      fail "@requires can only annotate a function" e.span
   | .annotation (.ensures e) =>
-      fail "//@ensures can only annotate a function declaration" e.span
+      fail "@ensures can only annotate a function" e.span
   | .ifLit test thenBranch elseBranch => do
       let (pre, c) ← lowerExpr test
       let thenStms ← withScope (lowerStm usesHeap tail thenBranch)
@@ -878,8 +877,8 @@ private def lowerSig (usesHeap : Bool) (f : C0VC.TypedAst.FunctionDef) : M FnSig
             -- against; its contract is trusted.
             pure (requires, specs ++ clauses.map fun (l, c) =>
               { kind := .ensures, expr := c, label := some l, free := f.external })
-        | .asserts e => fail "//@assert cannot annotate a function declaration" e.span
-        | .loopInvariant e => fail "//@loop_invariant cannot annotate a function declaration" e.span
+        | .asserts e => fail "@assert can only appear in a function body" e.span
+        | .loopInvariant e => fail "@loop_invariant must directly follow a loop header, as in `while (c) //@loop_invariant I; { ... }`" e.span
     let st ← get
     let heapSpecs : List Spec :=
       if usesHeap then
@@ -917,7 +916,7 @@ private def lowerBody (usesHeap : Bool) (f : C0VC.TypedAst.FunctionDef) (sig : F
     if f.fname == "main" then
       for anno in f.annotations do
         if let .requires e := anno then
-          entryChecks := entryChecks ++ (← checkStm "requires" "precondition of main may not hold" e)
+          entryChecks := entryChecks ++ (← checkStm "requires" "precondition of `main` may not hold" e)
     let stms ← lowerStm usesHeap true body
     let stms := if (← get).usedExit then [Stmt.block bodyLabel stms] else stms
     pure (prelude.toList ++ entryChecks.toList ++ stms)

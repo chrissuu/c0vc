@@ -1,0 +1,1 @@
+missing_struct_field.c0:5:10: error: struct `point` has no field `z`

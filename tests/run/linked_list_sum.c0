@@ -1,0 +1,20 @@
+// Builds the list 10 -> 9 -> ... -> 1 by prepending, then walks it.
+// Expected: sum 55 and length 10, encoded as 55 * 100 + 10 = 5510.
+struct node { int data; struct node* next; };
+typedef struct node list;
+int main() {
+  list* head = NULL;
+  for (int i = 1; i <= 10; i++) {
+    list* n = alloc(list);
+    n->data = i;
+    n->next = head;
+    head = n;
+  }
+  int sum = 0;
+  int len = 0;
+  for (list* p = head; p != NULL; p = p->next) {
+    sum += p->data;
+    len++;
+  }
+  return sum * 100 + len;
+}

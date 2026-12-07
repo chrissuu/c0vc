@@ -1,0 +1,2 @@
+stderr: length_in_requires_checked.c0:6:13: error: @requires annotation failed
+status: abort (SIGABRT)

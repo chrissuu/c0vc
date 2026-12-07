@@ -1,0 +1,5 @@
+// Checks: \result used in an ordinary return statement.
+// args: -d
+int main() {
+  return \result;
+}

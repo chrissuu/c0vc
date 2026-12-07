@@ -1,0 +1,1 @@
+void_call_initializer.c0:4:3: error: initializer cannot have type `void`

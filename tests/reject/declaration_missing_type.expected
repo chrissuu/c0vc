@@ -1,0 +1,1 @@
+declaration_missing_type.c0:3:10: error: expected ';' after return statement, found `int`

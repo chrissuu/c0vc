@@ -1,0 +1,1 @@
+use_before_init_one_branch.c0:6:10: error: variable `x` is used before it is initialized

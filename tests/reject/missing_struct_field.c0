@@ -1,0 +1,6 @@
+// Checks: access to a field the struct does not have.
+struct point { int x; int y; };
+int main() {
+  struct point* p = alloc(struct point);
+  return p->z;
+}

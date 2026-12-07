@@ -1,0 +1,10 @@
+// Without -d contracts are not checked, so the violated @requires is
+// ignored and the call returns normally. Expected: -1.
+int id_nat(int x)
+//@requires x >= 0;
+{
+  return x;
+}
+int main() {
+  return id_nat(-1);
+}

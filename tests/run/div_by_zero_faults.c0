@@ -1,0 +1,5 @@
+// Division by zero is an arithmetic error at run time. Expected: SIGFPE.
+int main() {
+  int z = 0;
+  return 5 / z;
+}

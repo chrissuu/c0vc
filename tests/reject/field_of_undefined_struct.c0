@@ -1,0 +1,6 @@
+// Checks: field access through a pointer to an undefined struct.
+struct point;
+int f(struct point* p) { return p->x; }
+int main() {
+  return 0;
+}

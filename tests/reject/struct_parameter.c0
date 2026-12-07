@@ -1,0 +1,6 @@
+// Checks: a function parameter of struct type.
+struct point { int x; int y; };
+int f(struct point p) { return 0; }
+int main() {
+  return 0;
+}

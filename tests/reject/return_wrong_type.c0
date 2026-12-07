@@ -1,0 +1,4 @@
+// Checks: returning a bool from an int function.
+int main() {
+  return true;
+}

@@ -1,0 +1,1 @@
+malformed_hex_literal.c0:3:12: error: expected ';' after simple statement, found identifier `x`

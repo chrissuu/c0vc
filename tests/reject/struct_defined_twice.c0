@@ -1,0 +1,6 @@
+// Checks: a struct defined twice.
+struct point { int x; };
+struct point { int y; };
+int main() {
+  return 0;
+}

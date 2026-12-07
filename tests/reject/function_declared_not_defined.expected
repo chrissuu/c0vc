@@ -1,0 +1,1 @@
+function_declared_not_defined.c0: error: function `f` is used but never defined

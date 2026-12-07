@@ -1,0 +1,7 @@
+// assert with a false condition aborts (asserts are always checked,
+// with or without -d). Expected: SIGABRT.
+int main() {
+  int x = 3;
+  assert(x > 5);
+  return 1;
+}

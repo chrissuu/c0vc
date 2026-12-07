@@ -1,0 +1,1 @@
+array_index_not_int.c0:4:10: error: array index must have type `int`

@@ -1,0 +1,5 @@
+// Checks: a function definition with no return type.
+f(int x) { return x; }
+int main() {
+  return 0;
+}

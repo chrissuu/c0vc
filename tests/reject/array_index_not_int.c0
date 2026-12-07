@@ -1,0 +1,5 @@
+// Checks: an array index of type bool.
+int main() {
+  int[] a = alloc_array(int, 3);
+  return a[true];
+}

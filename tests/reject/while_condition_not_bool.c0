@@ -1,0 +1,6 @@
+// Checks: a while condition of type int.
+int main() {
+  int x = 3;
+  while (x) x--;
+  return x;
+}

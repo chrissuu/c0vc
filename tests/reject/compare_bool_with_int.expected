@@ -1,0 +1,1 @@
+compare_bool_with_int.c0:4:7: error: invalid operand types for `==`: `bool` and `int`

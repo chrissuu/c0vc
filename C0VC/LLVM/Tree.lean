@@ -34,6 +34,8 @@ inductive Expr where
   | call (fname : String) (args : List Expr)
   | runtimeCall (fn : Runtime.Fn) (args : List Expr)
   | null
+  /-- A constant C string, for runtime error messages. -/
+  | str (s : String)
   | alloc (tau : Tau)
   | allocArray (tau : Tau) (size : Expr)
   | deref (ptr : Expr) (tau : Tau)
@@ -112,6 +114,7 @@ def ppExpr : Expr → String
   | .call fname args => s!"call {fname}({String.intercalate ", " (List.map ppExpr args)})"
   | .runtimeCall fn args => s!"runtime_call {Runtime.name fn}({String.intercalate ", " (List.map ppExpr args)})"
   | .null => "NULL"
+  | .str s => s.quote
   | .alloc tau => s!"alloc({ppTau tau})"
   | .allocArray tau size => s!"alloc_array({ppTau tau}, {ppExpr size})"
   | .deref ptr _ => s!"*({ppExpr ptr})"
@@ -168,6 +171,8 @@ def ppExprRaw (indentLevel : Nat) : Expr → String
       s!"{spaces indentLevel}RuntimeCall({Runtime.name fn}, [\n{argsStr}\n{spaces indentLevel}])"
   | .null =>
       s!"{spaces indentLevel}Null"
+  | .str s =>
+      s!"{spaces indentLevel}Str({s.quote})"
   | .alloc tau =>
       s!"{spaces indentLevel}Alloc({ppTau tau})"
   | .allocArray tau size =>

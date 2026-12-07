@@ -1,0 +1,5 @@
+// Checks: a struct with a field of its own struct type.
+struct node { int data; struct node next; };
+int main() {
+  return 0;
+}

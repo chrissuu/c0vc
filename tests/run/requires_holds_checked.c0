@@ -1,0 +1,10 @@
+// args: -d
+// With -d, a satisfied @requires lets the call proceed. Expected: 5.
+int id_nat(int x)
+//@requires x >= 0;
+{
+  return x;
+}
+int main() {
+  return id_nat(5);
+}

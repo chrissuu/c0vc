@@ -1,0 +1,5 @@
+// Checks: a character that is not part of C0 syntax.
+int main() {
+  int x = 3 $ 4;
+  return x;
+}

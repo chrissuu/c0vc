@@ -1,0 +1,6 @@
+// Shift amounts must be in 0..31; shifting by 32 is an arithmetic error.
+// Expected: SIGFPE.
+int main() {
+  int s = 32;
+  return 1 << s;
+}

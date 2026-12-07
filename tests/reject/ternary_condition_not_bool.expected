@@ -1,0 +1,1 @@
+ternary_condition_not_bool.c0:4:10: error: condition of `?:` must have type `bool`, not `int`

@@ -69,8 +69,25 @@ def emitFEvals (args : List (IR.Tau × IR.Val)) : String :=
   (λ (tau, arg) => s!"{emitTau tau} {emitVal arg}") args)
 
 
+/-- The global holding a constant string. Equal strings share one global. -/
+def strGlobalName (s : String) : String :=
+  s!"@__c0vc_str_{hash s}"
+
+/-- A string as an LLVM constant byte array, with a terminating NUL. -/
+def emitStrConstant (s : String) : String :=
+  let bytes := s.toUTF8.toList ++ [0]
+  let body := bytes.foldl (fun acc b =>
+    let c := Char.ofNat b.toNat
+    if b.toNat ≥ 32 && b.toNat < 127 && c != '"' && c != '\\' then acc.push c
+    else
+      let hex := Nat.toDigits 16 b.toNat
+      let hex := if hex.length < 2 then '0' :: hex else hex
+      acc ++ "\\" ++ String.ofList (hex.map Char.toUpper)) ""
+  s!"{strGlobalName s} = private unnamed_addr constant [{bytes.length} x i8] c\"{body}\""
+
 def emitVal : IR.Val → String
   | .void => ""
+  | .str s => strGlobalName s
   | .var t => s!"%{t.name}"
   | .ptr t => s!"%{t.name}"
   | .null => "null"
@@ -172,6 +189,13 @@ def dedupStrings : List String → List String :=
 def externalDecls (program : IR.Program) : String :=
   String.intercalate "\n" (dedupStrings ((program.filter (fun fdefn => fdefn.external)).map emitExternalDecl))
 
+private def stmStrings : IR.Stm → List String
+  | .assign _ (.call _ _ args) | .callVoid _ args =>
+      args.filterMap fun
+        | (_, .str s) => some s
+        | _ => none
+  | _ => []
+
 def run (program : IR.Program) (fileName : String): IO Unit :=
   let rawProgram := "\n\n".intercalate ((program.filter (fun fdefn => not fdefn.external)).map emitFdefn)
   let structDecls :=
@@ -179,7 +203,12 @@ def run (program : IR.Program) (fileName : String): IO Unit :=
     |> dedupStrings
     |> String.intercalate "\n"
   let decls := [runtimeDecls, externalDecls program].filter (fun s => not s.isEmpty)
-  let sections := [structDecls, String.intercalate "\n" decls, rawProgram].filter (fun s => not s.isEmpty)
+  let strings :=
+    program.foldl (fun acc fdefn => acc ++ fdefn.stms.flatMap stmStrings) []
+    |> dedupStrings
+    |>.map emitStrConstant
+    |> String.intercalate "\n"
+  let sections := [structDecls, strings, String.intercalate "\n" decls, rawProgram].filter (fun s => not s.isEmpty)
   IO.FS.writeFile fileName (String.intercalate "\n\n" sections)
 
 end C0VC.LLVM.EmitLlvm

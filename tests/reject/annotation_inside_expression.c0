@@ -1,0 +1,7 @@
+// Checks: an annotation in the middle of an expression.
+// args: -d
+int main() {
+  int x = 1 + //@assert true;
+    2;
+  return x;
+}

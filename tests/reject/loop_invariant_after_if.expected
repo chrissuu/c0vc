@@ -1,0 +1,1 @@
+loop_invariant_after_if.c0:6:21: error: @loop_invariant must directly follow a loop header, as in `while (c) //@loop_invariant I; { ... }`

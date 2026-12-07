@@ -1,0 +1,1 @@
+add_bool_and_int.c0:4:10: error: invalid operand types for `+`: `bool` and `int`

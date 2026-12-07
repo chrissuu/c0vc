@@ -1,0 +1,1 @@
+deref_non_pointer.c0:4:10: error: dereference operand must have pointer type

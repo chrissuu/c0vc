@@ -1,0 +1,5 @@
+// A division by the literal 0 is still a run-time arithmetic error, not a
+// compile error, and must not be folded away. Expected: SIGFPE.
+int main() {
+  return 1 / 0;
+}

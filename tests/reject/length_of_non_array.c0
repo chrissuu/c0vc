@@ -1,0 +1,10 @@
+// Checks: \length applied to an int.
+// args: -d
+int f(int x)
+//@requires \length(x) > 0;
+{
+  return x;
+}
+int main() {
+  return f(1);
+}

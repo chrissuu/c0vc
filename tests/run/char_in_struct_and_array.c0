@@ -1,0 +1,13 @@
+// chars stored in heap cells and arrays; fresh char memory holds '\0'.
+// Expected: three matches.
+struct cell { char c; };
+int main() {
+  char[] s = alloc_array(char, 3);
+  s[0] = 'x';
+  struct cell* p = alloc(struct cell);
+  int n = 0;
+  if (s[0] == 'x') n++;
+  if (s[1] == '\0') n++;
+  if (p->c == '\0') n++;
+  return n;
+}

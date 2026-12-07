@@ -1,0 +1,6 @@
+// Checks: storing a bool through an int pointer.
+int main() {
+  int* p = alloc(int);
+  *p = true;
+  return *p;
+}

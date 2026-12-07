@@ -1,0 +1,6 @@
+// Writing through NULL is a memory error. Expected: SIGUSR2.
+int main() {
+  int* p = NULL;
+  *p = 1;
+  return 0;
+}
