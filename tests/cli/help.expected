@@ -19,5 +19,5 @@ debugging:
   --dump-tokens --dump-ast --dump-elab --dump-elab-raw --dump-type --dump-type-raw
   --dump-dce --dump-dce-raw --dump-tree --dump-tree-raw --dump-ir-raw --dev-no-runtime
 --emit=exe compiles with $CC if it is set (it must accept LLVM IR, e.g. clang),
-otherwise with the first clang found on PATH.
+otherwise with the first clang found on PATH (not the one in a Lean toolchain).
 status: exit 0
