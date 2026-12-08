@@ -68,7 +68,7 @@ private def usage : String :=
     , "  --dump-dce --dump-dce-raw --dump-tree --dump-tree-raw --dump-ir-raw --dev-no-runtime"
     , ""
     , "--emit=exe compiles with $CC if it is set (it must accept LLVM IR, e.g. clang),"
-    , "otherwise with the first clang found on PATH."
+    , "otherwise with the first clang found on PATH (not the one in a Lean toolchain)."
     ]
 
 private def usageHint : String :=
@@ -243,7 +243,8 @@ private def runVerifier (cfg : CliConfig) (infile : String) (program : C0VC.Stra
 private def runtimeSource : String := include_str "rt" / "c0vc.c"
 
 /-- The C compiler for --emit=exe, as a command and leading arguments: `$CC`
-(split on spaces, as make does), else the first clang on PATH. -/
+(split on spaces, as make does), else the first clang on PATH outside a Lean
+toolchain. -/
 private def findCC : IO (Option (String × Array String)) := do
   if let some cc ← IO.getEnv "CC" then
     match (cc.splitOn " ").filter (· ≠ "") with
@@ -254,7 +255,10 @@ private def findCC : IO (Option (String × Array String)) := do
   for name in names do
     for dir in dirs do
       let candidate := System.FilePath.mk dir / name
-      if ← candidate.pathExists then
+      -- Lean toolchains ship a clang for building Lean code, without the
+      -- system C headers; `lake exe` puts it on PATH.
+      let inLeanToolchain ← (System.FilePath.mk dir / "lean").pathExists
+      if !inLeanToolchain && (← candidate.pathExists) then
         return some (candidate.toString, #[])
   return none
 
