@@ -1,0 +1,10 @@
+// #use "file" includes another file's declarations, once, with its typedefs
+// and libraries. Expected: "included" and 42.
+#use "include/helpers.c0"
+#use "include/helpers.c0"
+#use <conio>
+
+int main() {
+  println(label());
+  return twice(21);
+}

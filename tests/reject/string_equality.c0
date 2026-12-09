@@ -1,0 +1,7 @@
+// C0 has no == on strings.
+#use <string>
+int main() {
+  string a = "x";
+  if (a == "x") return 1;
+  return 0;
+}

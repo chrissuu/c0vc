@@ -46,7 +46,8 @@ def varTemp (name : String) : TransM Temp := do
 def translateTau : C0VC.TypedAst.Tau → Tree.Tau
   | .int | .char => .int
   | .bool => .bool
-  | .string => panic! "[Error] strings are not yet handled"
+  -- A pointer to an immutable C string; NULL is the empty string.
+  | .string => .ptr .int
   | .void => .void
   | .struct name => .struct name
   | .ptr tau => .ptr (translateTau tau)
@@ -58,10 +59,10 @@ def defaultValOfTau : C0VC.TypedAst.Tau → Tree.Expr
   | .bool => .const .bool 0
   | .void => .const .void 0
   | .ptr _ | .array _ | .null => .null
-
-  -- '\0'; strings are rejected by the typechecker.
-  | .char
-  | .string => .const .int 0
+  -- '\0'
+  | .char => .const .int 0
+  -- The empty string.
+  | .string => .null
   | .struct _ => .null
 
 def collectSEnv (structs : List (String × List C0VC.TypedAst.Field)) : SEnv :=
@@ -131,9 +132,8 @@ def translateExpr (senv : SEnv) (texpr : C0VC.TypedAst.TypedExpr) : TransM (List
   | .trueLit => pure ([], .const .bool 1)
   | .falseLit => pure ([], .const .bool 0)
 
-  -- TODO: chars are represented as i32. That is exact for C0 programs (chars
-  -- are ASCII and only compared with == and !=), but a C function returning
-  -- `char` (i8) would need an i8 type with zeroext at the external boundary.
+  -- Chars are i32 ASCII codes, also across the C boundary: the library
+  -- functions in rt/c0vc.c take and return chars as `int`.
   | .charLit c => pure ([], .const .int (Int32.ofNat c.toNat))
 
   | .call fname args =>
@@ -163,7 +163,7 @@ def translateExpr (senv : SEnv) (texpr : C0VC.TypedAst.TypedExpr) : TransM (List
     | some temp => pure ([], .temp temp)
     | none => panic! "[Error] \\result found outside postcondition"
   | .hastag => pure ([], .const .int 0)
-  | .stringLit _ => pure ([], .const .int 0)
+  | .stringLit s => pure ([], .str s)
   | .null => pure ([], .null)
   -- Allocations run (and can fail) where they occur, before later operands.
   | .alloc tau =>

@@ -212,7 +212,9 @@ def run (program : Program) : ProgramText :=
   let functions := program.functions.map (ppFunction model)
   let header := ["program Boole;", ""] ++ typeDecls ++
     (if globals.isEmpty then [] else globals ++ [""]) ++
-    (if functions.isEmpty then [] else [String.intercalate "\n\n" functions, ""])
+    (if functions.isEmpty then [] else [String.intercalate "\n\n" functions, ""]) ++
+    (if program.axioms.isEmpty then []
+     else program.axioms.map (fun e => s!"axiom {ppExpr model e};") ++ [""])
   String.intercalate "\n" header ++ "\n" ++
     String.intercalate "\n\n" (program.procedures.map (ppProcedure model)) ++ "\n"
 

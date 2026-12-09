@@ -37,7 +37,6 @@ def tokenKindOptionOfString : String → Option TokenKind
   | "alloc_array" => some .kwAllocArray
   | "continue" => some .kwContinue
   | "break" => some .kwBreak
-  | "#use" => some .kwUse
   | "requires" => some .requires
   | "ensures" => some .ensures
   | "loop_invariant" => some .loopInvariant
@@ -454,6 +453,36 @@ def munchRaw (includeAnnotations : Bool) (fileName : String) (body : String) : E
         let word := (s.drop 3).dropWhile isWhitespace |>.takeWhile isIdentChar
         .error (C0VC.Utils.Diag.errorAt fileName line col
           s!"unknown annotation `@{word}` (expected @requires, @ensures, @loop_invariant or @assert)")
+      else if startsWithWord s "#use" then
+        -- `#use <lib>` or `#use "file"`, alone on its line, before any declaration.
+        let lineText := (s.takeWhile (· != '\n')).toString
+        let target := ((lineText.drop 4).toString.trimAscii.toString)
+        let target := match target.splitOn "//" with
+          | t :: _ => t.trimAscii.toString
+          | [] => target
+        let kind? : Option TokenKind :=
+          if target.startsWith "<" && target.endsWith ">" && target.length > 2 then
+            some (.useLib ((target.drop 1).dropEnd 1).toString)
+          else if target.startsWith "\"" && target.endsWith "\"" && target.length > 2 then
+            some (.useFile ((target.drop 1).dropEnd 1).toString)
+          else none
+        match kind? with
+        | none =>
+            .error (C0VC.Utils.Diag.errorAt fileName line col
+              "malformed `#use` directive (expected `#use <library>` or `#use \"file.c0\"`)")
+        | some kind =>
+          let isUse (tok : Token) : Bool := match tok.kind with
+            | .useLib _ | .useFile _ => true
+            | _ => false
+          if !acc.all isUse then
+            .error (C0VC.Utils.Diag.errorAt fileName line col
+              "`#use` directives must come before all declarations")
+          else
+            let nextLoc := advanceLocBySlice line col (s.take lineText.length)
+            let tok : Token := {
+              kind
+              span := SrcSpan.mk (SrcLoc.mk line col) nextLoc fileName }
+            go fuel (s.drop lineText.length) nextLoc.line nextLoc.col (tok :: acc) anno
       else if s.startsWith "/*" && !s.startsWith "/*@" && (matchComment includeAnnotations s).isNone then
         .error (C0VC.Utils.Diag.errorAt fileName line col "unterminated block comment")
       else

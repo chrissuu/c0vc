@@ -22,6 +22,7 @@ The elaborator also resolves typedefs that may have been defined throughout
 the source file.
 -/
 
+import C0VC.Lib
 import C0VC.Ast.ParsedAst
 import C0VC.Ast.Trans
 import C0VC.Utils.SrcSpan
@@ -608,7 +609,10 @@ def checkCallsDeclared (fenv : FnEnv) (calledFns : Std.HashSet String) : Except 
       if fenv.contains fname then
         .ok ()
       else
-        .error s!"function `{fname}` is used before it is declared")
+        let hint := match C0VC.Lib.declaring? fname with
+          | some lib => s!" (it is in <{lib.name}>; add `#use <{lib.name}>`)"
+          | none => ""
+        .error s!"function `{fname}` is used before it is declared{hint}")
     (.ok ())
 
 private def registerHeaderGDecl (fenv : FnEnv) : GDecl → Except String FnEnv

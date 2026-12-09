@@ -5,6 +5,7 @@ import C0VC.Ast.ParsedAst
 import C0VC.Token
 import C0VC.Parse
 import C0VC.Lexer
+import C0VC.Lib
 import C0VC.Ast.ElabbedAst
 import C0VC.Ast.TypedAst
 import C0VC.Ast.Trans

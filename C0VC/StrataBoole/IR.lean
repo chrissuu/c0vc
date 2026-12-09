@@ -276,6 +276,8 @@ structure Program where
   usesStrings : Bool := false
   globals : List (String × Tau) := []
   functions : List Function := []
+  /-- Facts about the functions, assumed everywhere. -/
+  axioms : List Expr := []
   procedures : List Procedure
   labels : Array LabelInfo := #[]
 deriving Inhabited, Repr

@@ -1,0 +1,1 @@
+string_arithmetic.c0:2:14: error: invalid operand types for `+`: `string` and `string`

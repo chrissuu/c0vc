@@ -1,0 +1,2 @@
+#use string
+int main() { return 0; }

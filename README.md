@@ -82,6 +82,24 @@ program.c0:12:10: error: array index may be out of bounds
 program.c0: 7 of 8 proof obligations verified
 ```
 
+### Libraries
+
+`#use <string>` and `#use <conio>` provide the C0 string and console
+libraries; their contracts are in [`C0VC/Lib/`](C0VC/Lib). `#use "file.c0"`
+includes another source file, once. The other C0 libraries (`<util>`,
+`<parse>`, `<file>`, `<args>`, `<img>`, `<rand>`) are not provided yet.
+
+```c
+#use <string>
+#use <conio>
+
+int main() {
+  string s = string_join("Hello, ", "world");
+  println(s);
+  return string_length(s);
+}
+```
+
 `--int-model=bv32` (the default) uses exact 32-bit C0 arithmetic;
 `--int-model=checked` uses unbounded integers and adds an overflow obligation to
 every arithmetic operation. Run `c0vc --help` for all options.
@@ -117,5 +135,6 @@ Known StrataBoole gaps include:
   functions other than the standard search loop (these stay uninterpreted)
 - framing finer than one heap map per struct field or array element type
 - `\hastag` and C1 `void*`
-- string contents (strings are opaque values)
+- string literals in contracts; strings are described only through the
+  `<string>` contracts and the lengths and characters of literals
 - slow symbolic execution for long runs of straight-line writes to one map.

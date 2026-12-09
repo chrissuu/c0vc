@@ -1,0 +1,1 @@
+library_function_redefined.c0: error: function `string_length` is declared in a library header and cannot be defined

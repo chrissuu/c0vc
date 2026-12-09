@@ -1,0 +1,1 @@
+library_function_without_use.c0: error: function `string_length` is used before it is declared (it is in <string>; add `#use <string>`)

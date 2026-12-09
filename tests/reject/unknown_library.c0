@@ -1,0 +1,2 @@
+#use <strings>
+int main() { return 0; }

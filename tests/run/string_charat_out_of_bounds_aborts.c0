@@ -1,0 +1,7 @@
+// string_charat checks its index, with or without -d. Expected: SIGABRT with
+// a message on stderr.
+#use <string>
+
+int main() {
+  return char_ord(string_charat("abc", 3));
+}

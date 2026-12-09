@@ -1,0 +1,2 @@
+#use "no_such_file.c0"
+int main() { return 0; }

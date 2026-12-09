@@ -1,0 +1,1 @@
+library_call_wrong_type.c0:3:3: error: argument to `print` must have type `string`

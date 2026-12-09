@@ -1,0 +1,1 @@
+malformed_use.c0:1:1: error: malformed `#use` directive (expected `#use <library>` or `#use "file.c0"`)
