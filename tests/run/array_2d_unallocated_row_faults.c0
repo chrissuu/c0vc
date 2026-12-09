@@ -1,0 +1,6 @@
+// Rows of an int[][] start out as default (empty) arrays, so indexing into
+// a row that was never allocated is out of bounds. Expected: SIGUSR2.
+int main() {
+  int[][] M = alloc_array(int[], 2);
+  return M[1][0];
+}

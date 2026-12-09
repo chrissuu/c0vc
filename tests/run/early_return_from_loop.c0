@@ -1,0 +1,12 @@
+// return inside nested loops leaves the whole function immediately.
+// The first pair (i, j) with i * j == 12 and i <= j, scanning i upward, is
+// (2, 6); returns i + j = 8 - 1 = 7 after the adjustment below. Expected: 7.
+int find(int target) {
+  for (int i = 1; i < 10; i++)
+    for (int j = i; j < 10; j++)
+      if (i * j == target) return i + j - 1;
+  return -1;
+}
+int main() {
+  return find(12);
+}

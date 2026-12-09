@@ -1,0 +1,3 @@
+header_effects.c0:7:13: error: @assert may fail (solver returned unknown)
+header_effects.c0:10:13: error: @assert may fail (solver returned unknown)
+header_effects.c0: 3 of 5 proof obligations verified

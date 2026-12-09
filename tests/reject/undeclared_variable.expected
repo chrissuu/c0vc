@@ -1,0 +1,1 @@
+undeclared_variable.c0:3:10: error: variable `y` is not declared

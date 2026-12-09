@@ -14,7 +14,15 @@ jobs:
       - uses: leanprover/lean-action@v1
         with:
           build-args: c0vc
+          test: false
+      - name: Install clang
+        run: sudo apt-get update && sudo apt-get install -y clang
+      # The same z3 as in development; verification results can differ
+      # between solver versions.
       - name: Install z3
-        run: sudo apt-get update && sudo apt-get install -y z3
-      - name: StrataBoole verification tests
-        run: tests/boole/run.sh
+        run: |
+          python3 -m venv "$RUNNER_TEMP/z3"
+          "$RUNNER_TEMP/z3/bin/pip" install z3-solver==5.3.1.0
+          echo "$RUNNER_TEMP/z3/bin" >> "$GITHUB_PATH"
+      - name: Tests
+        run: lake test

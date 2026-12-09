@@ -1,0 +1,5 @@
+// Checks: a call with more arguments than parameters.
+int f(int x) { return x; }
+int main() {
+  return f(1, 2);
+}

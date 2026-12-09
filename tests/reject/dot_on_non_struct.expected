@@ -1,0 +1,1 @@
+dot_on_non_struct.c0:4:10: error: left side of field access must have struct type

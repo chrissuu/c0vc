@@ -1,0 +1,6 @@
+// Checks: a local variable declared twice in the same scope.
+int main() {
+  int x = 1;
+  int x = 2;
+  return x;
+}

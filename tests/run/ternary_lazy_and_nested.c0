@@ -1,0 +1,11 @@
+// The conditional evaluates only the chosen branch (the 1/z branch never
+// runs) and nests right-associatively. sign(-5) = -1, sign(0) = 0,
+// sign(7) = 1, r = 5. Expected: 5000 - 100 + 0 + 1 = 4901.
+int sign(int x) {
+  return x < 0 ? -1 : x == 0 ? 0 : 1;
+}
+int main() {
+  int z = 0;
+  int r = true ? 5 : 1 / z;
+  return r * 1000 + sign(-5) * 100 + sign(0) * 10 + sign(7);
+}

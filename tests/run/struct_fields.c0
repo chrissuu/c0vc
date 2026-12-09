@@ -1,0 +1,8 @@
+// Struct fields are independent cells. Expected: 3*3 + 4*4 = 25.
+struct point { int x; int y; };
+int main() {
+  struct point* p = alloc(struct point);
+  p->x = 3;
+  p->y = 4;
+  return p->x * p->x + p->y * p->y;
+}

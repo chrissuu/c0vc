@@ -1,0 +1,12 @@
+// alloc_array zero-initialises every element: ints are 0, bools are false.
+// Counts the 10 + 10 elements that hold their default. Expected: 20.
+int main() {
+  int[] A = alloc_array(int, 10);
+  bool[] B = alloc_array(bool, 10);
+  int n = 0;
+  for (int i = 0; i < 10; i++) {
+    if (A[i] == 0) n++;
+    if (!B[i]) n++;
+  }
+  return n;
+}

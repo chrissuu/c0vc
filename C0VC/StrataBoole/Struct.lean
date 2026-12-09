@@ -39,13 +39,13 @@ deep; `fuel` makes that bound visible to Lean.
 -/
 private def layoutStruct (senv : SEnv) (layout : Layout) (name : String) :
     (fuel : Nat) → Except String Layout
-  | 0 => throw s!"struct {name} contains itself"
+  | 0 => throw s!"struct `{name}` contains itself"
   | fuel + 1 => do
     if layout.widths.contains name then
       return layout
     let fields ← match senv.get? name with
       | some fields => pure fields
-      | none => throw s!"struct {name} used before declaration"
+      | none => throw s!"struct `{name}` is used before it is defined"
     let (layout, width, leaves) ← fields.foldlM
       (fun (layout, offset, leaves) (tau, fieldName) => do
         match tau with
@@ -55,8 +55,8 @@ private def layoutStruct (senv : SEnv) (layout : Layout) (name : String) :
             let layout := { layout with fields := layout.fields.insert (name, fieldName) { offset, tau } }
             let innerLeaves := (layout.leaves.getD inner []).map fun (path, t) => (fieldName :: path, t)
             pure (layout, offset + innerWidth, leaves ++ innerLeaves)
-        | .void => throw s!"invalid void-typed field {name}.{fieldName}"
-        | .null => throw s!"invalid null-typed field {name}.{fieldName}"
+        | .void => throw s!"field `{fieldName}` of struct `{name}` cannot have type `void`"
+        | .null => throw s!"field `{fieldName}` of struct `{name}` cannot have the type of `NULL`"
         | _ =>
             let layout := { layout with fields := layout.fields.insert (name, fieldName) { offset, tau } }
             pure (layout, offset + 1, leaves ++ [([fieldName], tau)]))
@@ -72,6 +72,6 @@ def computeLayout (structs : List TypedAst.Struct) : Except String Layout := do
 def lookupField (layout : Layout) (structName fieldName : String) : Except String FieldInfo :=
   match layout.fields.get? (structName, fieldName) with
   | some info => .ok info
-  | none => .error s!"struct {structName} has no field {fieldName}"
+  | none => .error s!"struct `{structName}` has no field `{fieldName}`"
 
 end C0VC.StrataBoole.Struct

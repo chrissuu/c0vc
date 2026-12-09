@@ -1,0 +1,1 @@
+redeclared_parameter_as_local.c0:3:3: error: variable `x` is declared more than once

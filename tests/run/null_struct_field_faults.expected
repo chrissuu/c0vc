@@ -1,0 +1,2 @@
+stderr: error: null pointer dereference
+status: memory error (SIGUSR2)

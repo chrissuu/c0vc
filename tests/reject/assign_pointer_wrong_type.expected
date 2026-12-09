@@ -1,0 +1,1 @@
+assign_pointer_wrong_type.c0:4:3: error: cannot assign a value of type `bool` to a location of type `int`

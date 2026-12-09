@@ -1,0 +1,1 @@
+void_parameter.c0: error: parameters cannot have type `void`

@@ -1,0 +1,8 @@
+// Checks: comparing two struct values with ==.
+struct point { int x; int y; };
+int main() {
+  struct point* p = alloc(struct point);
+  struct point* q = alloc(struct point);
+  if (*p == *q) return 1;
+  return 0;
+}

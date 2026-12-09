@@ -1,0 +1,15 @@
+// Only the two calls whose left operand does not decide the result run:
+// false || f(p) and true && f(p). Expected: counter is 2.
+bool f(int* p) {
+  *p = *p + 1;
+  return true;
+}
+int main() {
+  int* p = alloc(int);
+  bool r;
+  r = (*p > 100) && f(p);
+  r = true || f(p);
+  r = false || f(p);
+  r = true && f(p);
+  return *p;
+}

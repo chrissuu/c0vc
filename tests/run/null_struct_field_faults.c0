@@ -1,0 +1,7 @@
+// Accessing a field through a NULL struct pointer is a memory error, even
+// for a field at a non-zero offset. Expected: SIGUSR2.
+struct pair { int a; int b; };
+int main() {
+  struct pair* p = NULL;
+  return p->b;
+}

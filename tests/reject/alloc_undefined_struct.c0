@@ -1,0 +1,6 @@
+// Checks: allocating a struct that is only declared, never defined.
+struct point;
+int main() {
+  struct point* p = alloc(struct point);
+  return 0;
+}

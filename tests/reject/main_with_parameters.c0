@@ -1,0 +1,4 @@
+// Checks: a main function that takes parameters.
+int main(int argc) {
+  return argc;
+}

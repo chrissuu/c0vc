@@ -1,0 +1,6 @@
+// Checks: conditional expression branches with different types.
+int main() {
+  bool b = true;
+  int x = b ? 1 : false;
+  return x;
+}

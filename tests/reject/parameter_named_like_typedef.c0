@@ -1,0 +1,6 @@
+// Checks: a parameter whose name is a type name.
+typedef int num;
+int f(int num) { return 0; }
+int main() {
+  return f(1);
+}

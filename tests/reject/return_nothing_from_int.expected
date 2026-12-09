@@ -1,0 +1,1 @@
+return_nothing_from_int.c0:3:3: error: missing return value; the function returns `int`

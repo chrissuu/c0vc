@@ -1,0 +1,6 @@
+// Checks: an assignment used inside an expression.
+int main() {
+  int x = 0;
+  int y = (x = 3);
+  return y;
+}

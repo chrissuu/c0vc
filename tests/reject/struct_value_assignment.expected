@@ -1,0 +1,1 @@
+struct_value_assignment.c0:6:3: error: assignment target must have a small type, not `struct point`

@@ -1,0 +1,11 @@
+// Ackermann function: A(3, n) = 2^(n+3) - 3, so A(3, 3) = 61.
+// Also checks A(2, 3) = 2*3 + 3 = 9. Expected: 61.
+int ack(int m, int n) {
+  if (m == 0) return n + 1;
+  if (n == 0) return ack(m - 1, 1);
+  return ack(m - 1, ack(m, n - 1));
+}
+int main() {
+  if (ack(2, 3) != 9) return -1;
+  return ack(3, 3);
+}

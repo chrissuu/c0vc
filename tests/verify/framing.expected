@@ -1,0 +1,2 @@
+framing.c0:51:13: error: @assert may fail
+framing.c0: 31 of 32 proof obligations verified

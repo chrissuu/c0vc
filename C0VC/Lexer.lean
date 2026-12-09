@@ -4,6 +4,7 @@ Lexer
 import Std
 import C0VC.Token
 import C0VC.Utils.SrcSpan
+import C0VC.Utils.Diag
 import Std.Data.HashSet
 
 namespace C0VC.Lexer
@@ -427,7 +428,7 @@ def munchRaw (includeAnnotations : Bool) (fileName : String) (body : String) : E
   let rec go (fuel : Nat) (s : String.Slice) (line col : Nat) (acc : List Token) (anno : AnnoState := .outside) :
       Except String (List Token) :=
     match fuel with
-    | 0 => .error s!"internal error: lexer made no progress at {fileName}:{line}:{col}"
+    | 0 => .error (C0VC.Utils.Diag.errorAt fileName line col "internal error: the lexer made no progress")
     | fuel + 1 =>
     if s.isEmpty then
       let loc := SrcLoc.mk line col
@@ -447,20 +448,26 @@ def munchRaw (includeAnnotations : Bool) (fileName : String) (body : String) : E
       else if inAnno && s.startsWith "@" && !s.startsWith "@*/" then
         -- "In annotations, the @ character is treated as whitespace." (C0 reference)
         go fuel (s.drop 1) line (col + 1) acc anno
+      else if includeAnnotations && (s.startsWith "//@" || s.startsWith "/*@")
+          && !startsWithAnnotationKeyword (s.drop 3)
+          && !((s.drop 3).dropWhile isWhitespace |>.takeWhile isIdentChar).isEmpty then
+        let word := (s.drop 3).dropWhile isWhitespace |>.takeWhile isIdentChar
+        .error (C0VC.Utils.Diag.errorAt fileName line col
+          s!"unknown annotation `@{word}` (expected @requires, @ensures, @loop_invariant or @assert)")
       else if s.startsWith "/*" && !s.startsWith "/*@" && (matchComment includeAnnotations s).isNone then
-        .error s!"lexical error at {fileName}:{line}:{col}: unterminated block comment"
+        .error (C0VC.Utils.Diag.errorAt fileName line col "unterminated block comment")
       else
         match maximalMatch includeAnnotations s with
         | none =>
           match s.front? with
           | some '"' =>
-            .error s!"lexical error at {fileName}:{line}:{col}: string literal is unterminated or has an invalid escape"
+            .error (C0VC.Utils.Diag.errorAt fileName line col "string literal is unterminated or has an invalid escape")
           | some '\'' =>
-            .error s!"lexical error at {fileName}:{line}:{col}: malformed character literal"
+            .error (C0VC.Utils.Diag.errorAt fileName line col "malformed character literal")
           | some char =>
-            .error s!"lexical error at {fileName}:{line}:{col}: unexpected character '{char}'"
+            .error (C0VC.Utils.Diag.errorAt fileName line col s!"unexpected character `{char}`")
           | none =>
-            .error s!"lexical error at {fileName}:{line}:{col}: unexpected end of input"
+            .error (C0VC.Utils.Diag.errorAt fileName line col "unexpected end of input")
         | some matched =>
           let consumed := matched.toString.length
           let nextLoc := advanceLocBySlice line col matched
@@ -480,7 +487,7 @@ def munchRaw (includeAnnotations : Bool) (fileName : String) (body : String) : E
                 | _ => anno
               go fuel (s.drop consumed) nextLoc.line nextLoc.col (tok :: acc) anno
             | none =>
-              .error s!"lexical error at {fileName}:{line}:{col}: malformed token `{matched.toString}`"
+              .error (C0VC.Utils.Diag.errorAt fileName line col s!"malformed token `{matched.toString}`")
   go (body.length + 1) body.toSlice 1 1 []
 
 def munch (fileName : String) (body : String) : Except String (List Token) := do

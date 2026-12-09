@@ -1,0 +1,2 @@
+invariants.c0:20:21: error: loop invariant may not be preserved by the loop body
+invariants.c0: 4 of 5 proof obligations verified

@@ -1,0 +1,16 @@
+// Mutually recursive functions; is_odd is declared by a prototype before
+// is_even uses it. is_even(10) is true, is_odd(7) is true, is_even(3) is
+// false. Expected: 10 + 1 + 0 = 11.
+bool is_odd(int n);
+
+bool is_even(int n) {
+  if (n == 0) return true;
+  return is_odd(n - 1);
+}
+bool is_odd(int n) {
+  if (n == 0) return false;
+  return is_even(n - 1);
+}
+int main() {
+  return (is_even(10) ? 10 : 0) + (is_odd(7) ? 1 : 0) + (is_even(3) ? 100 : 0);
+}

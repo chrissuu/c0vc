@@ -1,0 +1,5 @@
+// Checks: a local variable of type void.
+int main() {
+  void v;
+  return 0;
+}

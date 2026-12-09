@@ -1,0 +1,1 @@
+alloc_array_size_not_int.c0:3:13: error: alloc_array size must have type `int`

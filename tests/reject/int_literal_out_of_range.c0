@@ -1,0 +1,4 @@
+// Checks: a decimal literal larger than 2^31.
+int main() {
+  return 2147483649;
+}

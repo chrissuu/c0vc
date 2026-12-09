@@ -1,0 +1,1 @@
+result_in_body.c0:4:10: error: \result can only be used in @ensures

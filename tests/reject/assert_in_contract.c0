@@ -1,0 +1,10 @@
+// Checks: @assert among a function's contracts.
+// args: -d
+int f(int x)
+//@assert x > 0;
+{
+  return x;
+}
+int main() {
+  return f(1);
+}

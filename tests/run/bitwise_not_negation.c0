@@ -1,0 +1,12 @@
+// Two's complement identities: ~x == -x - 1 and x ^ x == 0, checked for
+// three values including INT_MIN. Expected: 3 values pass.
+bool check(int x) {
+  return ~x == -x - 1 && (x ^ x) == 0 && (x & ~x) == 0 && (x | ~x) == -1;
+}
+int main() {
+  int n = 0;
+  if (check(0)) n++;
+  if (check(-123456)) n++;
+  if (check(-2147483648)) n++;
+  return n;
+}

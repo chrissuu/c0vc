@@ -1,0 +1,5 @@
+// Checks: a hexadecimal literal with no digits.
+int main() {
+  int x = 0x;
+  return x;
+}

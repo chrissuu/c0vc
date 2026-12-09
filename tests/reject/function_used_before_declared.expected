@@ -1,0 +1,1 @@
+function_used_before_declared.c0: error: function `f` is used before it is declared

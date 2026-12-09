@@ -1,0 +1,6 @@
+// Writing A[5] of a 5-element array is out of bounds. Expected: SIGUSR2.
+int main() {
+  int[] A = alloc_array(int, 5);
+  A[5] = 1;
+  return 0;
+}

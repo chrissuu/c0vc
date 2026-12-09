@@ -1,0 +1,1 @@
+too_many_arguments.c0:4:10: error: function `f` is called with the wrong number of arguments

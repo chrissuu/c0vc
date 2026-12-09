@@ -1,0 +1,1 @@
+spec_header.c0:5:23: error: contracts can only call pure functions, but `popcount` is a header function, which may have side effects

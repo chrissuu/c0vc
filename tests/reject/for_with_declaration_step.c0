@@ -1,0 +1,5 @@
+// Checks: a declaration in the step position of a for loop.
+int main() {
+  for (int i = 0; i < 3; int j = 1) {}
+  return 0;
+}

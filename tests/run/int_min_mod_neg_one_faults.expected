@@ -1,0 +1,2 @@
+stderr: error: modulo overflow
+status: arithmetic error (SIGFPE)

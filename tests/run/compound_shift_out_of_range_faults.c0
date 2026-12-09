@@ -1,0 +1,7 @@
+// x <<= 40 has an out-of-range shift amount. Expected: SIGFPE.
+int main() {
+  int x = 1;
+  int s = 40;
+  x <<= s;
+  return x;
+}

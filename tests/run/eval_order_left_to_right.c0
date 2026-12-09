@@ -1,0 +1,17 @@
+// C0 evaluates operands and call arguments left to right. rec appends its
+// digit to *p; the binary expression runs 1, 2, 3 and the call's arguments
+// run 4 then 5. Expected: 12345.
+int rec(int* p, int d) {
+  *p = *p * 10 + d;
+  return d;
+}
+int both(int a, int b) {
+  return a + b;
+}
+int main() {
+  int* p = alloc(int);
+  int s = rec(p, 1) + rec(p, 2) * rec(p, 3);
+  int t = both(rec(p, 4), rec(p, 5));
+  if (s != 7 || t != 9) return -1;
+  return *p;
+}

@@ -1,0 +1,13 @@
+// Arrays of structs store the structs inline; fields are reached with '.'.
+// P[i].x = i, P[i].y = 2i for i < 3. Expected: (0+1+2) + (0+2+4) = 9.
+struct point { int x; int y; };
+int main() {
+  struct point[] P = alloc_array(struct point, 3);
+  for (int i = 0; i < 3; i++) {
+    P[i].x = i;
+    P[i].y = 2 * i;
+  }
+  int s = 0;
+  for (int i = 0; i < 3; i++) s += P[i].x + P[i].y;
+  return s;
+}

@@ -1,0 +1,1 @@
+result_in_void_function.c0:4:12: error: \result cannot be used in a function that returns void

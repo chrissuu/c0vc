@@ -1,0 +1,1 @@
+contract_calls_impure_function.c0:8:13: error: contracts can only call pure functions, but `bump` writes memory or allocates, directly or through a call

@@ -1,0 +1,12 @@
+// Two allocations are distinct pointers; a pointer equals itself and a
+// copy of itself; fresh pointers are non-NULL. Expected: 3.
+int main() {
+  int* p = alloc(int);
+  int* q = alloc(int);
+  int* r = p;
+  int n = 0;
+  if (p != q) n++;
+  if (p == r) n++;
+  if (p != NULL) n++;
+  return n;
+}

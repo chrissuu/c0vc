@@ -1,0 +1,1 @@
+return_wrong_type.c0:3:3: error: returned value has type `bool`, but the function returns `int`

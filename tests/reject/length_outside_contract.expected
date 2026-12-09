@@ -1,0 +1,1 @@
+length_outside_contract.c0:5:10: error: \length can only be used in contracts

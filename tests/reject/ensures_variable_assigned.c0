@@ -1,0 +1,11 @@
+// Checks: assigning a parameter that occurs in an @ensures clause.
+// args: -d
+int f(int x)
+//@ensures \result == x;
+{
+  x = x + 1;
+  return x - 1;
+}
+int main() {
+  return f(1);
+}

@@ -1,0 +1,1 @@
+void_struct_field.c0: error: struct fields cannot have type `void`

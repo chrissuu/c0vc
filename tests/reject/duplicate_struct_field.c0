@@ -1,0 +1,5 @@
+// Checks: a struct with two fields of the same name.
+struct point { int x; int x; };
+int main() {
+  return 0;
+}

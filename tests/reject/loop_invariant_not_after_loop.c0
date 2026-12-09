@@ -1,0 +1,8 @@
+// Checks: @loop_invariant on its own, not after a loop header.
+// args: -d
+int main() {
+  int i = 0;
+  //@loop_invariant i >= 0;
+  while (i < 3) i++;
+  return i;
+}

@@ -1,0 +1,8 @@
+// alloc returns zero-initialised memory: 0 for int, false for bool and
+// NULL for pointers. Expected: 0 + 0 + 100 = 100.
+int main() {
+  int* p = alloc(int);
+  bool* b = alloc(bool);
+  int** q = alloc(int*);
+  return *p + (*b ? 10 : 0) + (*q == NULL ? 100 : 0);
+}

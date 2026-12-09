@@ -1,0 +1,12 @@
+// A struct holding an array and its length. Fills data[i] = i*i.
+// Expected: 0 + 1 + 4 + 9 + 16 = 30.
+struct buf { int[] data; int len; };
+int main() {
+  struct buf* b = alloc(struct buf);
+  b->len = 5;
+  b->data = alloc_array(int, b->len);
+  for (int i = 0; i < b->len; i++) b->data[i] = i * i;
+  int s = 0;
+  for (int i = 0; i < b->len; i++) s += b->data[i];
+  return s;
+}

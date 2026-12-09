@@ -1,0 +1,15 @@
+// args: -d
+// \length(\result) in @ensures, together with a @requires on n.
+// Expected: the returned array has length 6 (checked) and main returns 6.
+int[] make(int n)
+//@requires n >= 0;
+//@ensures \length(\result) == n;
+{
+  return alloc_array(int, n);
+}
+int main() {
+  int[] A = make(6);
+  int c = 0;
+  for (int i = 0; i < 6; i++) { A[i] = 1; c += A[i]; }
+  return c;
+}

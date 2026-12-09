@@ -1,0 +1,6 @@
+// Checks: a function that returns a struct by value.
+struct point { int x; int y; };
+struct point f(struct point* p) { return *p; }
+int main() {
+  return 0;
+}

@@ -1,0 +1,1 @@
+init_wrong_type.c0:3:3: error: cannot assign a value of a different type to `x`

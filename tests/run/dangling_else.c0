@@ -1,0 +1,10 @@
+// An else binds to the nearest if. With x = 1 the inner test fails, so the
+// else (belonging to the inner if) runs. Expected: 2.
+int main() {
+  int x = 1;
+  int r = 0;
+  if (x > 0)
+    if (x > 5) r = 1;
+    else r = 2;
+  return r;
+}

@@ -1,0 +1,6 @@
+// Allocating an array of negative length is a memory error. Expected: SIGUSR2.
+int main() {
+  int n = -1;
+  int[] A = alloc_array(int, n);
+  return 0;
+}

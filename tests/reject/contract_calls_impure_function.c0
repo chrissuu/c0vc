@@ -1,0 +1,14 @@
+// Checks: a contract that calls a function which writes memory (verifier front end).
+// args: --verify
+int bump(int* p) {
+  *p = *p + 1;
+  return *p;
+}
+int f(int* p)
+//@requires bump(p) > 0;
+{
+  return 0;
+}
+int main() {
+  return 0;
+}

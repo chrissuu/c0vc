@@ -1,0 +1,1 @@
+result_in_requires.c0:4:13: error: \result can only be used in @ensures

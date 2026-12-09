@@ -1,0 +1,1 @@
+return_value_from_void.c0:3:3: error: a `void` function cannot return a value

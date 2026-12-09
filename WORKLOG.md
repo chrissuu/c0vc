@@ -11,6 +11,21 @@
 
 ## WORKLOG
 ---
+12/7: Diagnostics and test harness
+    - All diagnostics use `FILE:LINE:COL: error: MESSAGE` (C0VC/Utils/Diag.lean):
+      lexer, parser, elaboration, typechecker, verifier and command line.
+      Parse errors say what was expected and what was found.
+    - Run-time contract failures, assert() and error() print their source
+      position; error("msg") prints its message.
+    - Verifier: Strata reports a counterexample as unknown after loop or call
+      elimination; these now count as failures, so a broken loop invariant is
+      reported as such. Solver timeouts are a soft limit, so a slow obligation
+      prints one line instead of a solver dump.
+    - `lake test` runs a Lean test harness (tests/Harness.lean) over the run,
+      reject, verify, examples and cli suites, with a differential check of
+      every completely verified program.
+
+---
 10/26: Audit and totality
     - LLVM: fixed double evaluation of assignment targets, allocas in loops
       (stack growth), allocation evaluation order, and the bool ABI of the

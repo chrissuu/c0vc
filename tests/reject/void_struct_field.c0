@@ -1,0 +1,5 @@
+// Checks: a struct field of type void.
+struct box { void v; };
+int main() {
+  return 0;
+}

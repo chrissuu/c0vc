@@ -1,0 +1,6 @@
+// Checks: assigning a bool to an int variable.
+int main() {
+  int x = 0;
+  x = true;
+  return x;
+}

@@ -1,0 +1,5 @@
+// Checks: alloc_array with a bool size.
+int main() {
+  int[] a = alloc_array(int, true);
+  return 0;
+}

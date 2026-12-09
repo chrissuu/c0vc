@@ -1,0 +1,1 @@
+alloc_undefined_struct.c0:4:21: error: alloc type needs the definition of struct `point`

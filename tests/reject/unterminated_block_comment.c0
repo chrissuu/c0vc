@@ -1,0 +1,5 @@
+// Checks: a block comment that is never closed.
+int main() {
+  /* this comment never ends
+  return 0;
+}

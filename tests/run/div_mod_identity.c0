@@ -1,0 +1,13 @@
+// For every y != 0 (and not INT_MIN / -1), (x / y) * y + x % y == x.
+// Checks 4 dividends x 4 divisors. Expected: all 16 pairs satisfy it.
+int main() {
+  int[] xs = alloc_array(int, 4);
+  int[] ys = alloc_array(int, 4);
+  xs[0] = 17; xs[1] = -17; xs[2] = 0; xs[3] = 2147483647;
+  ys[0] = 5; ys[1] = -5; ys[2] = 1; ys[3] = -2147483648;
+  int ok = 0;
+  for (int i = 0; i < 4; i++)
+    for (int j = 0; j < 4; j++)
+      if ((xs[i] / ys[j]) * ys[j] + xs[i] % ys[j] == xs[i]) ok++;
+  return ok;
+}

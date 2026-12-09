@@ -1,0 +1,1 @@
+ensures_in_body.c0:5:14: error: @ensures can only annotate a function

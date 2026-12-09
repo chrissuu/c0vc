@@ -1,0 +1,11 @@
+// Left-to-right evaluation means the division by zero on the left faults
+// before the call on the right could run its error(). Expected: SIGFPE
+// (not an abort from error()).
+int boom() {
+  error("right operand evaluated first");
+  return 0;
+}
+int main() {
+  int z = 0;
+  return (1 / z) + boom();
+}

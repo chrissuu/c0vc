@@ -1,0 +1,8 @@
+// Negating INT_MIN wraps back to INT_MIN (2^31 does not fit in 32 bits).
+// Expected: -2147483648.
+int main() {
+  int min = -2147483648;
+  int x = -min;
+  if (x != min) return 0;
+  return x;
+}

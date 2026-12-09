@@ -1,0 +1,13 @@
+// args: -d
+// A function that breaks its own @ensures aborts on return.
+// Expected: SIGABRT.
+int abs_val(int x)
+//@ensures \result >= 0;
+{
+  if (x < 0) return x;   // bug: should negate
+  return x;
+}
+int main() {
+  abs_val(3);
+  return abs_val(-3);
+}

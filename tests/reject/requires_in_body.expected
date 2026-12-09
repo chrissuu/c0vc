@@ -1,0 +1,1 @@
+requires_in_body.c0:5:15: error: @requires can only annotate a function

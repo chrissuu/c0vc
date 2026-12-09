@@ -1,0 +1,1 @@
+conflicting_prototypes.c0: error: function `f` is declared with different types

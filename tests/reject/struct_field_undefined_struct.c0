@@ -1,0 +1,5 @@
+// Checks: a struct field whose struct type is never defined.
+struct outer { struct inner in; };
+int main() {
+  return 0;
+}

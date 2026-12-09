@@ -1,0 +1,8 @@
+// Checks: a conditional expression of type void used as a statement.
+void f() {}
+void g() {}
+int main() {
+  bool b = true;
+  b ? f() : g();
+  return 0;
+}

@@ -1,0 +1,1 @@
+arrow_on_non_pointer.c0:4:10: error: left side of arrow access must have pointer-to-struct type

@@ -1,0 +1,5 @@
+// Checks: a typedef that names `void`.
+typedef void nothing;
+int main() {
+  return 0;
+}

@@ -1,0 +1,7 @@
+// Checks: an annotation whose expression is not followed by a semicolon.
+// args: -d
+int main()
+//@ensures \result == 0
+{
+  return 0;
+}

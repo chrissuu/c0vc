@@ -1,0 +1,5 @@
+// Checks: a variable declared with a type that does not exist.
+int main() {
+  widget w;
+  return 0;
+}

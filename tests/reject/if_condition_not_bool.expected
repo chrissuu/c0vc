@@ -1,0 +1,1 @@
+if_condition_not_bool.c0:4:7: error: if condition must have type `bool`, not `int`

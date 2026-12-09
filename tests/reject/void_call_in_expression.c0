@@ -1,0 +1,5 @@
+// Checks: using the result of a void function in arithmetic.
+void f() {}
+int main() {
+  return f() + 1;
+}

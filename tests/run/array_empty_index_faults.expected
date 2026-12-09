@@ -1,0 +1,2 @@
+stderr: error: array index out of bounds
+status: memory error (SIGUSR2)

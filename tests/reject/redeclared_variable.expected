@@ -1,0 +1,1 @@
+redeclared_variable.c0:4:3: error: variable `x` is declared more than once

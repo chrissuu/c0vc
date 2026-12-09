@@ -1,0 +1,10 @@
+// Checks: \result in a precondition.
+// args: -d
+int f(int x)
+//@requires \result > 0;
+{
+  return x;
+}
+int main() {
+  return f(1);
+}

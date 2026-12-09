@@ -1,0 +1,2 @@
+stderr: error: shift amount out of range
+status: arithmetic error (SIGFPE)

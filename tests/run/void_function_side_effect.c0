@@ -1,0 +1,14 @@
+// A void function mutates the heap through a pointer and returns early
+// when asked to; the early return skips the second update.
+// Expected: 10 + 20 from the first call, nothing from the second = 30.
+void add(int* p, int a, bool stop) {
+  *p += a;
+  if (stop) return;
+  *p += 2 * a;
+}
+int main() {
+  int* p = alloc(int);
+  add(p, 10, false);
+  add(p, 0, true);
+  return *p;
+}

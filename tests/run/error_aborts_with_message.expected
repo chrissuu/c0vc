@@ -1,0 +1,2 @@
+stderr: error_aborts_with_message.c0:4:20: error: negative input
+status: abort (SIGABRT)

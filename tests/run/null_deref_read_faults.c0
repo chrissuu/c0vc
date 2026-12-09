@@ -1,0 +1,5 @@
+// Reading through NULL is a memory error. Expected: SIGUSR2.
+int main() {
+  int* p = NULL;
+  return *p;
+}

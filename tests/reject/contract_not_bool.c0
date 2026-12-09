@@ -1,0 +1,6 @@
+// Checks: a contract must be a bool, not an int.
+// args: -d
+int f(int x)
+//@requires x;
+{ return x; }
+int main() { return f(1); }

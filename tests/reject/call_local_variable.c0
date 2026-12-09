@@ -1,0 +1,6 @@
+// Checks: calling a name that refers to a local variable.
+int f(int x) { return x; }
+int main() {
+  int f = 3;
+  return f(1);
+}

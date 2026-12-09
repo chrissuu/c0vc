@@ -1,0 +1,13 @@
+// Each of the eight comparisons below is true. Expected: 8.
+int main() {
+  int c = 0;
+  if (3 < 5) c++;
+  if (5 <= 5) c++;
+  if (!(5 > 5)) c++;
+  if (5 >= 4) c++;
+  if (3 != 4) c++;
+  if (-1 < 0) c++;
+  if (-2147483648 < 2147483647) c++;
+  if ((1 < 2) == true) c++;
+  return c;
+}

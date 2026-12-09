@@ -1,0 +1,7 @@
+// Checks: two declarations of a function with different types.
+int f(int x);
+int f(bool x);
+int f(int x) { return x; }
+int main() {
+  return f(1);
+}

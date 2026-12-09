@@ -1,0 +1,6 @@
+// Checks: comparing a bool with an int.
+int main() {
+  bool b = true;
+  if (b == 1) return 1;
+  return 0;
+}

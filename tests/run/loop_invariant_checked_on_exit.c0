@@ -1,0 +1,13 @@
+// args: -d
+// Loop invariants are checked before every evaluation of the loop
+// condition, including the final one that exits the loop: here i == 3 at
+// exit violates i < 3. Expected: SIGABRT.
+int main() {
+  int i = 0;
+  while (i < 3)
+  //@loop_invariant i < 3;
+  {
+    i++;
+  }
+  return i;
+}

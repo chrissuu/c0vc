@@ -1,0 +1,2 @@
+stderr: assert_annotation_fails_checked.c0:5:13: error: @assert annotation failed
+status: abort (SIGABRT)

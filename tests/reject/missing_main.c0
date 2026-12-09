@@ -1,0 +1,4 @@
+// Checks: a program without a main function.
+int f() {
+  return 0;
+}

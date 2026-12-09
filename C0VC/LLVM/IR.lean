@@ -47,6 +47,8 @@ inductive Val where
   | var (t : Temp)
   | ptr (t : Temp)
   | null
+  /-- A constant C string, emitted as a private global. -/
+  | str (s : String)
   /-- Types are enforced upstream by typechecker. At this point, types are only needed for LLVM emitting,
   so treating (most) types as 32-bit bitvectors allows for the full range of Tau's to be represented
   conveniently. -/
@@ -116,6 +118,7 @@ def ppVal : Val → String
   | .var t => t.name
   | .ptr t => s!"*{t.name}"
   | .null => "null"
+  | .str s => s.quote
   | .bitVec bitVec => toString (Int32.ofInt bitVec.toInt)
 
 def ppArg (arg : Arg) : String :=
@@ -166,6 +169,7 @@ def ppValRaw : Val → String
   | .var t => s!"Var({t.name})"
   | .ptr t => s!"Ptr({t.name})"
   | .null => "Null"
+  | .str s => s!"Str({s.quote})"
   | .bitVec bitVec => s!"BitVec32({Int32.ofInt bitVec.toInt})"
 
 def ppTypedValRaw (typedVal : Tau × Val) : String :=

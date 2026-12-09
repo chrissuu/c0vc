@@ -1,0 +1,5 @@
+// A literal out-of-range shift amount is still a run-time arithmetic error
+// (it must not be folded to some value). Expected: SIGFPE.
+int main() {
+  return 1 << 32;
+}

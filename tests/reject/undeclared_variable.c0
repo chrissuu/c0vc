@@ -1,0 +1,4 @@
+// Checks: use of a variable that was never declared.
+int main() {
+  return y;
+}

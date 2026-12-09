@@ -1,0 +1,16 @@
+// typedef names for int and for a struct pointer type are interchangeable
+// with the types they abbreviate. Expected: 3*3 + 4*4 = 25.
+typedef int num;
+struct point { num x; num y; };
+typedef struct point* point_t;
+
+num norm2(point_t p) {
+  return p->x * p->x + p->y * p->y;
+}
+int main() {
+  point_t p = alloc(struct point);
+  p->x = 3;
+  p->y = 4;
+  int r = norm2(p);
+  return r;
+}

@@ -1,0 +1,9 @@
+// Multiplication keeps the low 32 bits (two's complement).
+// 65536 * 65536 = 2^32 wraps to 0; 46341 * 46341 = 2147488281, which wraps
+// to 2147488281 - 2^32 = -2147479015. Expected: -2147479015.
+int main() {
+  int a = 65536;
+  if (a * a != 0) return 1;
+  int b = 46341;
+  return b * b;
+}

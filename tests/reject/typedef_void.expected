@@ -1,0 +1,1 @@
+typedef_void.c0: error: type `nothing` cannot be an alias for `void`

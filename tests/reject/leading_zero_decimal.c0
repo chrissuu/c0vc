@@ -1,0 +1,4 @@
+// Checks: a decimal literal with a leading zero.
+int main() {
+  return 0123;
+}

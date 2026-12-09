@@ -1,0 +1,13 @@
+// An array of int pointers, each pointing to its own cell holding i.
+// Elements start out NULL. Expected: 0 + 1 + 2 + 3 + 4 = 10.
+int main() {
+  int*[] A = alloc_array(int*, 5);
+  if (A[0] != NULL) return -1;
+  for (int i = 0; i < 5; i++) {
+    A[i] = alloc(int);
+    *A[i] = i;
+  }
+  int s = 0;
+  for (int i = 0; i < 5; i++) s += *A[i];
+  return s;
+}

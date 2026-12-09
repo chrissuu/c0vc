@@ -1,0 +1,1 @@
+parameter_named_like_typedef.c0:3:11: error: `num` is a type name and cannot be used here

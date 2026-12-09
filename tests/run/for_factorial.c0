@@ -1,0 +1,6 @@
+// A for loop computing 10!. Expected: 3628800.
+int main() {
+  int f = 1;
+  for (int i = 2; i <= 10; i++) f *= i;
+  return f;
+}

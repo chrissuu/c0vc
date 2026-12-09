@@ -1,0 +1,1 @@
+assert_in_contract.c0:4:11: error: @assert can only appear in a function body

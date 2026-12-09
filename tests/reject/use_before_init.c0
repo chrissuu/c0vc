@@ -1,0 +1,5 @@
+// Checks: reading a variable before it is assigned.
+int main() {
+  int x;
+  return x;
+}

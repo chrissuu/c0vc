@@ -1,0 +1,2 @@
+stderr: requires_fails_checked.c0:4:13: error: @requires annotation failed
+status: abort (SIGABRT)

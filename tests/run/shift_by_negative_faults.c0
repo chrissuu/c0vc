@@ -1,0 +1,5 @@
+// A negative shift amount is an arithmetic error. Expected: SIGFPE.
+int main() {
+  int s = -1;
+  return 8 >> s;
+}

@@ -1,0 +1,8 @@
+// Checks: assigning one struct value to another.
+struct point { int x; int y; };
+int main() {
+  struct point* p = alloc(struct point);
+  struct point* q = alloc(struct point);
+  *p = *q;
+  return 0;
+}
