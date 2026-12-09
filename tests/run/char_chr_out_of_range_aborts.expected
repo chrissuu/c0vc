@@ -1,0 +1,2 @@
+stderr: error: char_chr: not an ASCII code
+status: abort (SIGABRT)

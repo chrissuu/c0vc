@@ -9,3 +9,9 @@ This document notes the main quirks of the C0 language. Some parts are quoted ex
 3.  `\length` may only appear in contracts, as in C0.
 
 4.  "In annotations, the @ character is treated as whitespace." (C0 reference, section 14.) Multi-line annotations can start continuation lines with `@`.
+
+5.  Strings are immutable values: they can be stored in variables, fields and arrays, passed and returned, but not compared with `==`; use `string_equal` or `string_compare` from `<string>`. The default value of a string field or array element is `""`. Characters can be compared with `==`, `!=`, `<`, `<=`, `>` and `>=` (by ASCII code), but not used in arithmetic; use `char_ord` and `char_chr`.
+
+6.  `#use <lib>` and `#use "file.c0"` directives must come before all declarations. A file is included at most once, however often it is used. c0vc provides `<string>` and `<conio>`.
+
+7.  The library functions check their own preconditions at run time, with or without `-d`: for example, `string_charat` with an index out of bounds aborts with `error: string_charat: index out of bounds`.

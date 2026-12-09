@@ -1,0 +1,10 @@
+// readline at the end of input aborts. The harness runs programs with no
+// input. Expected: true, then SIGABRT.
+#use <conio>
+
+int main() {
+  printbool(eof());
+  println("");
+  string s = readline();
+  return 0;
+}

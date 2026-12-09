@@ -178,21 +178,78 @@ private def parseArgs : List String → CliConfig → Except String CliConfig
         | none => parseArgs rest { cfg with infile := some arg }
         | some first => .error s!"more than one input file: `{first}` and `{arg}`"
 
+/-- A program's sources: its library names, in order, and its declarations,
+included files first. -/
+private structure Sources where
+  libs : List String := []
+  program : C0VC.Ast.Program := []
+  /-- Files already included, as real paths. -/
+  files : List String := []
+
+private def directoryOf (file : String) : System.FilePath :=
+  (System.FilePath.mk file).parent.getD "."
+
+/--
+Lex and parse `file` and, first, everything it `#use`s. Libraries are collected
+by name; a `#use "file"` includes the other file's declarations once, before
+the including file's. Returns the tokens of `file` itself, for --dump-tokens.
+-/
+private partial def loadSource (lexRaw : String → String → Except String (List C0VC.Token.Token))
+    (typedefs : List String) (file : String) (acc : Sources) :
+    Stage (Sources × List C0VC.Token.Token) := do
+  let source ← IO.FS.readFile file
+  let raw ← stage (lexRaw file source)
+  let mut acc := { acc with files := acc.files ++ [(← IO.FS.realPath file).toString] }
+  let mut rest := raw
+  repeat
+    match rest with
+    | tok :: more =>
+        match tok.kind with
+        | .useLib name =>
+            if (C0VC.Lib.find? name).isNone then
+              let known := String.intercalate ", " (C0VC.Lib.all.map (s!"<{·.name}>"))
+              throw (C0VC.Utils.Diag.errorAtSpan tok.span s!"unknown library `<{name}>` (c0vc provides {known})")
+            if !acc.libs.contains name then
+              acc := { acc with libs := acc.libs ++ [name] }
+            rest := more
+        | .useFile path =>
+            let target := directoryOf file / path
+            if !(← target.pathExists) then
+              throw (C0VC.Utils.Diag.errorAtSpan tok.span s!"cannot read `{path}`: no such file")
+            let real := (← IO.FS.realPath target).toString
+            if !acc.files.contains real then
+              let known := typedefs ++ typedefAliases acc.program
+              acc := (← loadSource lexRaw known target.toString acc).1
+            rest := more
+        | _ => break
+    | [] => break
+  let tokens := C0VC.Lexer.classifyTypedefsWith (typedefs ++ typedefAliases acc.program) rest
+  let program ← stage (C0VC.Parse.parseProgramFromTokens tokens)
+  pure ({ acc with program := acc.program ++ program }, tokens)
+
+/-- The header of each library, parsed. -/
+private def libraryHeaders (libs : List String) : Stage C0VC.Ast.Program := do
+  let headers ← libs.mapM fun name => do
+    let some lib := C0VC.Lib.find? name
+      | throw (Diag.cli s!"unknown library `<{name}>`")
+    let tokens ← stage (C0VC.Lexer.munch s!"<{name}>" lib.header)
+    stage (C0VC.Parse.parseProgramFromTokens tokens)
+  pure headers.flatten
+
 private inductive FrontendOutput where
   | llvm (program : C0VC.LLVM.IR.Program)
   | boole (program : C0VC.StrataBoole.Program)
 
 private def runFrontend (cfg : CliConfig) (infile : String) : Stage (Option FrontendOutput) := do
-  let headers := (← cfg.libs.mapM parseProgramFile).flatten
-  let source ← IO.FS.readFile infile
+  let userHeaders := (← cfg.libs.mapM parseProgramFile).flatten
   let toBoole := cfg.emit == .boole
   -- Contracts are used by the Boole backend and by LLVM with --dyn-check;
   -- otherwise annotations are comments.
   let keepAnnotations := toBoole || cfg.dynCheck
-  let lex := if keepAnnotations then C0VC.Lexer.munchWithTypedefs else C0VC.Lexer.munchWithoutAnnotationsWithTypedefs
-  let tokens ← stage (lex (typedefAliases headers) infile source)
+  let (sources, tokens) ← loadSource (C0VC.Lexer.munchRaw keepAnnotations) (typedefAliases userHeaders) infile {}
   dumpIf cfg.dumpTokens fun _ => C0VC.Token.Print.ppTokens tokens
-  let program ← stage (C0VC.Parse.parseProgramFromTokens tokens)
+  let headers := (← libraryHeaders sources.libs) ++ userHeaders
+  let program := sources.program
   dumpIf cfg.dumpAst fun _ => C0VC.Ast.Print.ppProgram program
   let elabbed ← stage (C0VC.Elab.run headers program)
   dumpIf cfg.dumpElab fun _ => C0VC.ElabbedAst.Print.ppProgram elabbed
@@ -206,7 +263,8 @@ private def runFrontend (cfg : CliConfig) (infile : String) : Stage (Option Fron
   dumpIf cfg.dumpDce fun _ => C0VC.TypedAst.Print.ppProgram dce
   dumpIf cfg.dumpDceRaw fun _ => C0VC.TypedAst.Print.ppProgramRaw dce
   if toBoole then
-    let booleIR ← stage (C0VC.StrataBoole.Trans.runWithConfig { intModel := cfg.intModel } dce)
+    let libEffects := sources.libs.flatMap fun name => ((C0VC.Lib.find? name).map (·.effects)).getD []
+    let booleIR ← stage (C0VC.StrataBoole.Trans.runWithConfig { intModel := cfg.intModel, libEffects } dce)
     return some (.boole booleIR)
   let tree := C0VC.LLVM.Tree.Trans.run dce
   dumpIf cfg.dumpTree fun _ => C0VC.LLVM.Tree.Print.ppProgram tree

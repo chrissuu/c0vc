@@ -1,0 +1,1 @@
+string_equality.c0:5:7: error: strings cannot be compared with `==`; use `string_equal` from <string>

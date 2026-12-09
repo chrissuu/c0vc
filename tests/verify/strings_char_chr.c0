@@ -1,0 +1,14 @@
+// char_chr requires an ASCII code.
+#use <string>
+
+char shift(char c, int k)
+//@requires 0 <= k && k < 26;
+{
+  return char_chr(char_ord(c) + k);
+}
+
+int main() {
+  char ok = char_chr(65);
+  char bad = char_chr(200);
+  return char_ord(ok);
+}

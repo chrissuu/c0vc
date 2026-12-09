@@ -1,0 +1,4 @@
+strings.c0:22:14: error: precondition of `string_charat` (declared in <string>) may not hold (solver returned unknown)
+strings.c0:42:12: error: precondition of `string_charat` (declared in <string>) may not hold (solver returned unknown)
+strings.c0:44:12: error: precondition of `string_charat` (declared in <string>) may not hold (solver returned unknown)
+strings.c0: 18 of 21 proof obligations verified

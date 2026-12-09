@@ -15,9 +15,9 @@ def tauIsRef : Tau → Bool
   | _ => false
 
 def tauIsSmall : Tau → Bool
-  | .int | .char | .bool => true
+  | .int | .char | .bool | .string => true
   | .ptr _ | .array _ | .null => true
-  | .void | .string | .struct _ => false
+  | .void | .struct _ => false
 
 def tauIsReturnable : Tau → Bool
   | .void => true
@@ -36,6 +36,9 @@ def tauComparable (lhs rhs : Tau) : Bool :=
   if tauEq lhs .void || tauEq rhs .void then
     false
   else if not (tauIsSmall lhs) || not (tauIsSmall rhs) then
+    false
+  -- C0 compares strings with `string_equal`, not `==`.
+  else if tauEq lhs .string || tauEq rhs .string then
     false
   else
     tauEq lhs rhs
@@ -195,13 +198,13 @@ def tcIntLitRange (n : Int) : Except String Unit :=
 
 def ppTau : Tau → String := Print.ppTau
 
-def tauContainsVoidOrString : Tau → Bool
-  | .void | .string => true
-  | .ptr tau | .array tau => tauContainsVoidOrString tau
+def tauContainsVoid : Tau → Bool
+  | .void => true
+  | .ptr tau | .array tau => tauContainsVoid tau
   | _ => false
 
 def tcValueTypeValid (tau : Tau) (ctx : String) : Except String Unit :=
-  if tauContainsVoidOrString tau then
+  if tauContainsVoid tau then
     .error s!"{ctx} cannot have type `{ppTau tau}`"
   else if tauEq tau .null then
     .error s!"{ctx} cannot have the type of `NULL`"
@@ -254,15 +257,16 @@ def binopArgTypesOk (op : BinOp) (lhs rhs : Tau) : Bool :=
   | .mul
   | .div
   | .mod
-  | .lt
-  | .lte
-  | .gt
-  | .gte
   | .bitAnd
   | .xor
   | .bitOr
   | .shl
   | .shr => tauEq lhs .int && tauEq rhs .int
+  -- Characters are ordered by their ASCII codes.
+  | .lt
+  | .lte
+  | .gt
+  | .gte => (tauEq lhs .int && tauEq rhs .int) || (tauEq lhs .char && tauEq rhs .char)
   | .eq
   | .neq => tauComparable lhs rhs
 
@@ -377,6 +381,8 @@ def tcExprCore (senv : SEnv) (fenv : FEnv) (ctx : ExprCtx) (mexpr : MarkedExpr) 
     let trhs ← tcExpr senv fenv ctx rhs venv
     if binopArgTypesOk op tlhs.tau trhs.tau then
       .ok (mkTExpr (.binop op tlhs trhs) (binopType op))
+    else if (match op with | .eq | .neq => true | _ => false) && tauEq tlhs.tau .string && tauEq trhs.tau .string then
+      .error s!"strings cannot be compared with `{Print.ppBinOp op}`; use `string_equal` from <string>"
     else
       .error s!"invalid operand types for `{Print.ppBinOp op}`: `{ppTau tlhs.tau}` and `{ppTau trhs.tau}`"
 

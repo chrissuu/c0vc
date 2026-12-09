@@ -1,0 +1,1 @@
+unknown_library.c0:1:1: error: unknown library `<strings>` (c0vc provides <string>, <conio>)

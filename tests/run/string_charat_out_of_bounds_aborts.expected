@@ -1,0 +1,2 @@
+stderr: error: string_charat: index out of bounds
+status: abort (SIGABRT)

@@ -11,6 +11,18 @@
 
 ## WORKLOG
 ---
+12/9: Strings and libraries
+    - `string` is a first-class type; chars are ordered. `#use <string>`,
+      `#use <conio>` and `#use "file.c0"` are supported. The libraries are
+      headers with contracts (C0VC/Lib/) implemented in rt/c0vc.c, which
+      checks their preconditions at run time.
+    - LLVM: a string is a pointer to an immutable C string; NULL is "".
+      Output is flushed before a run-time failure.
+    - Verifier: pure library functions are Boole functions with their
+      postconditions as axioms; literals have known lengths and characters;
+      library functions have precise effects (conio does not touch memory).
+
+---
 12/7: Diagnostics and test harness
     - All diagnostics use `FILE:LINE:COL: error: MESSAGE` (C0VC/Utils/Diag.lean):
       lexer, parser, elaboration, typechecker, verifier and command line.

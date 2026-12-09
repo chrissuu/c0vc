@@ -1,0 +1,14 @@
+// Converting between strings and char arrays. Expected: "Xbc", length 3,
+// true, false, then 0.
+#use <string>
+#use <conio>
+
+int main() {
+  char[] A = string_to_chararray("abc");
+  A[0] = 'X';
+  println(string_from_chararray(A));
+  printint(string_length(string_from_chararray(A))); println("");
+  printbool(string_terminated(A, 4)); println("");
+  printbool(string_terminated(A, 3)); println("");
+  return 0;
+}

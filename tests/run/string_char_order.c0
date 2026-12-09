@@ -1,0 +1,15 @@
+// Characters compare by ASCII code. Expected: 3 lowercase letters counted.
+#use <string>
+
+int count_lower(string s) {
+  int n = 0;
+  for (int i = 0; i < string_length(s); i++) {
+    char c = string_charat(s, i);
+    if ('a' <= c && c <= 'z') n++;
+  }
+  return n;
+}
+
+int main() {
+  return count_lower("aB-c_D!e");
+}

@@ -1,0 +1,3 @@
+true
+stderr: error: readline: end of input
+status: abort (SIGABRT)

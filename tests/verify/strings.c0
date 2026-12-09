@@ -1,0 +1,46 @@
+// The <string> contracts: preconditions are obligations at calls, and
+// postconditions and literals are facts.
+#use <string>
+#use <conio>
+
+int count(string s, char c)
+//@ensures 0 <= \result && \result <= string_length(s);
+{
+  int n = 0;
+  for (int i = 0; i < string_length(s); i++)
+  //@loop_invariant 0 <= i && i <= string_length(s);
+  //@loop_invariant 0 <= n && n <= i;
+  {
+    if (string_charat(s, i) == c) n++;
+  }
+  return n;
+}
+
+// Reads one character past the end.
+bool all_lower(string s) {
+  for (int i = 0; i <= string_length(s); i++) {
+    char c = string_charat(s, i);
+    if (c < 'a' || c > 'z') return false;
+  }
+  return true;
+}
+
+string greet(string name) {
+  return string_join("hi, ", name);
+}
+
+int main() {
+  string s = "hello";
+  //@assert string_length(s) == 5;
+  //@assert string_charat(s, 1) == 'e';
+  string t = string_join(s, " world");
+  //@assert string_length(t) == 11;
+  string u = string_sub(t, 6, 11);
+  //@assert string_length(u) == 5;
+  println(greet(u));
+  // greet has no postcondition, so its length is unknown.
+  char d = string_charat(greet(u), 0);
+  // Past the end of t.
+  char e = string_charat(t, 11);
+  return count(t, 'o');
+}

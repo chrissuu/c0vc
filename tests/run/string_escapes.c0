@@ -1,0 +1,13 @@
+// Escapes in string and character literals. Expected: a tab, quotes, a
+// backslash and a newline inside the output, then 0.
+#use <string>
+#use <conio>
+
+int main() {
+  print("tab:\t|quote:\"|backslash:\\|\n");
+  printchar('\'');
+  printchar('\n');
+  printint(string_length("a\nb")); println("");
+  printint(char_ord(string_charat("a\tb", 1))); println("");
+  return 0;
+}

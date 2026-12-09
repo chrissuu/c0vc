@@ -1,0 +1,2 @@
+stderr: error: string_sub: range out of bounds
+status: abort (SIGABRT)

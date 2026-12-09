@@ -1,0 +1,49 @@
+/* <string>: C0 strings and characters. Strings are immutable. */
+
+int string_length(string s)
+  /*@ensures \result >= 0; @*/ ;
+
+char string_charat(string s, int idx)
+  /*@requires 0 <= idx && idx < string_length(s); @*/
+  /*@ensures \result != '\0'; @*/ ;
+
+string string_join(string a, string b)
+  /*@ensures string_length(\result) == string_length(a) + string_length(b); @*/ ;
+
+string string_sub(string a, int start, int end)
+  /*@requires 0 <= start && start <= end && end <= string_length(a); @*/
+  /*@ensures string_length(\result) == end - start; @*/ ;
+
+bool string_equal(string a, string b)
+  /*@ensures \result == (string_compare(a, b) == 0); @*/ ;
+
+int string_compare(string a, string b)
+  /*@ensures -1 <= \result && \result <= 1; @*/ ;
+
+string string_fromint(int i);
+
+string string_frombool(bool b);
+
+string string_fromchar(char c)
+  /*@requires c != '\0'; @*/
+  /*@ensures string_length(\result) == 1; @*/
+  /*@ensures string_charat(\result, 0) == c; @*/ ;
+
+string string_tolower(string s)
+  /*@ensures string_length(\result) == string_length(s); @*/ ;
+
+bool string_terminated(char[] A, int n)
+  /*@requires 0 <= n && n <= \length(A); @*/ ;
+
+char[] string_to_chararray(string s)
+  /*@ensures \length(\result) >= string_length(s) + 1; @*/
+  /*@ensures string_terminated(\result, string_length(s) + 1); @*/ ;
+
+string string_from_chararray(char[] A)
+  /*@requires string_terminated(A, \length(A)); @*/
+  /*@ensures string_length(\result) + 1 <= \length(A); @*/ ;
+
+int char_ord(char c);
+
+char char_chr(int n)
+  /*@requires 0 <= n && n <= 127; @*/ ;

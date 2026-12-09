@@ -1,0 +1,6 @@
+// char_chr accepts only ASCII codes. Expected: SIGABRT with a message.
+#use <string>
+
+int main() {
+  return char_ord(char_chr(128));
+}

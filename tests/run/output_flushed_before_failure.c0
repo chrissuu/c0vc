@@ -1,0 +1,9 @@
+// Output printed before a run-time failure is not lost. Expected: "before"
+// on stdout, then SIGFPE.
+#use <conio>
+
+int main() {
+  println("before");
+  int zero = 0;
+  return 1 / zero;
+}

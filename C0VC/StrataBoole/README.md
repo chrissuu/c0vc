@@ -89,6 +89,17 @@ function is arbitrary C code: a call to it may modify any memory (but not the
 length of an existing array), and contracts cannot call it. Allocation and
 string literals are rejected inside contracts.
 
+The `<string>` and `<conio>` functions are header functions with known
+effects (`C0VC/Lib.lean`). The pure ones, such as `string_length`,
+`string_charat` and `string_join`, are uninterpreted Boole functions that
+contracts can call; their postconditions are also axioms, `forall args.
+requires ==> ensures`, so that facts such as `string_length(s) >= 0` hold
+inside contracts. A string literal is a fresh value whose length and (up to 64)
+characters are assumed. `string_terminated` and `string_from_chararray` read
+memory but do not write it, `string_to_chararray` allocates, and the
+`<conio>` functions leave C0 memory unchanged. Library functions the program
+does not call are dropped.
+
 `main` has no callers, so its `@requires` is checked on entry, as `cc0 -d`
 does, rather than assumed.
 
@@ -218,7 +229,10 @@ because C0 contracts cannot say which objects a function changes.
   `A[i] <= A[i+1]` for each `i`, but not `A[0] <= A[n-1]`.
 - Framing within one map is per map, not per object (see above).
 - `\hastag` and C1 `void*` tags are not supported.
-- Strings are opaque: string literals are havocked values and string library
-  functions are uninterpreted.
+- Strings are described only by the `<string>` contracts and the lengths and
+  characters of literals: `string_equal(s, s)` is not provable, and string
+  literals cannot appear in contracts.
+- Running out of memory is not modeled, which includes a `string_join` whose
+  result would be longer than the largest `int`.
 - Long runs of straight-line writes into the same map (for example hundreds of
   writes to one array) make Strata's symbolic execution slow.

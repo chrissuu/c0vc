@@ -21,7 +21,10 @@ inductive TokenKind where
   | kwIf | kwElse | kwWhile | kwFor | kwReturn | kwAssert
   | kwError | kwTrue | kwFalse | kwNull | kwAlloc | kwAllocArray
   | kwContinue | kwBreak -- Note: nice to haves
-  | kwUse -- #use (for libraries (& headers?))
+  /-- `#use <name>`: a library. -/
+  | useLib (name : String)
+  /-- `#use "path"`: another source file. -/
+  | useFile (path : String)
 
   -- Contracts / Annotations Keywords
   | requires
@@ -129,7 +132,8 @@ def ppTokenKind : TokenKind → String
   | .kwAllocArray => "kwAllocArray"
   | .kwContinue => "kwContinue"
   | .kwBreak => "kwBreak"
-  | .kwUse => "kwUse"
+  | .useLib name => s!"useLib(<{name}>)"
+  | .useFile path => s!"useFile(\"{path}\")"
   | .requires => "requires"
   | .ensures => "ensures"
   | .loopInvariant => "loopInvariant"
@@ -202,6 +206,8 @@ def describeTokenKind : TokenKind → String
   | .hexLit value => s!"`{value}`"
   | .stringLit _ => "a string literal"
   | .charLit _ => "a character literal"
+  | .useLib name => s!"`#use <{name}>`"
+  | .useFile path => s!"`#use \"{path}\"`"
   | .eof => "end of input"
   | .annotation | .openMultilineAnnotation => "an annotation"
   | .closeMultilineAnnotation => "`@*/`"
@@ -230,7 +236,6 @@ where
     | .kwAllocArray => "alloc_array"
     | .kwContinue => "continue"
     | .kwBreak => "break"
-    | .kwUse => "#use"
     | .requires => "@requires"
     | .ensures => "@ensures"
     | .loopInvariant => "@loop_invariant"

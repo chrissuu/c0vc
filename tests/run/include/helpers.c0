@@ -1,0 +1,12 @@
+// Included by ../use_file.c0; not a test itself.
+#use <string>
+
+typedef int number;
+
+number twice(number x) {
+  return 2 * x;
+}
+
+string label() {
+  return string_join("in", "cluded");
+}

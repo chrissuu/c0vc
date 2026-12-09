@@ -1,0 +1,8 @@
+// string_sub checks its range. Expected: SIGABRT with a message on stderr.
+#use <string>
+#use <conio>
+
+int main() {
+  println(string_sub("abc", 2, 1));
+  return 0;
+}

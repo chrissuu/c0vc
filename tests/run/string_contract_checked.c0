@@ -1,0 +1,17 @@
+// args: -d
+// Contracts can use the <string> functions. Expected: the call with "ab"
+// fails its precondition: SIGABRT with the location of the @requires.
+#use <string>
+#use <conio>
+
+void shout(string s)
+//@requires string_length(s) > 2;
+{
+  println(s);
+}
+
+int main() {
+  shout("hey");
+  shout("ab");
+  return 0;
+}

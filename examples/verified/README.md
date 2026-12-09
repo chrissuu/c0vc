@@ -9,6 +9,7 @@ Small C0 programs that `c0vc --verify` proves completely: no run-time error
 | `first_index.c0` | Linear search returns the first occurrence of `x`, or -1 when `x` is absent. |
 | `stack.c0` | A bounded array stack keeps its representation invariant through `push` and `pop`. |
 | `midpoint.c0` | `lo + (hi - lo) / 2` never overflows (checked int model). |
+| `string_index.c0` | Finds the first occurrence of a character in a string; proves `index_of(',', "hello, world") == 5`. |
 
 ```sh
 c0vc --verify examples/verified/max_array.c0

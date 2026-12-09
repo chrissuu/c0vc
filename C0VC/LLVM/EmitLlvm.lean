@@ -189,12 +189,19 @@ def dedupStrings : List String → List String :=
 def externalDecls (program : IR.Program) : String :=
   String.intercalate "\n" (dedupStrings ((program.filter (fun fdefn => fdefn.external)).map emitExternalDecl))
 
-private def stmStrings : IR.Stm → List String
-  | .assign _ (.call _ _ args) | .callVoid _ args =>
-      args.filterMap fun
-        | (_, .str s) => some s
-        | _ => none
+private def stmVals : IR.Stm → List IR.Val
+  | .assign _ (.call _ _ args) | .callVoid _ args => args.map (·.2)
+  | .assign _ (.binop _ _ lhs rhs) => [lhs, rhs]
+  | .brIte val _ _ | .ret val => [val]
+  | .store _ val ptr => [val, ptr]
+  | .load _ _ ptr => [ptr]
+  | .gep _ _ base indices => base :: indices.map (·.2)
   | _ => []
+
+private def stmStrings (stm : IR.Stm) : List String :=
+  (stmVals stm).filterMap fun
+    | .str s => some s
+    | _ => none
 
 def run (program : IR.Program) (fileName : String): IO Unit :=
   let rawProgram := "\n\n".intercalate ((program.filter (fun fdefn => not fdefn.external)).map emitFdefn)

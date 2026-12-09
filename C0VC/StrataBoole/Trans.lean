@@ -2,6 +2,7 @@ import C0VC.Ast.TypedAst
 import C0VC.StrataBoole.IR
 import C0VC.StrataBoole.Struct
 import C0VC.Utils.Diag
+import C0VC.Lib
 import Std.Data.HashMap
 import Std.Data.HashSet
 
@@ -38,6 +39,17 @@ abbrev CStm := C0VC.TypedAst.Stm
 structure Config where
   intModel : IntModel := .bv32
   resultName : String := "__result"
+  /-- Effects of the functions of the libraries the program uses. -/
+  libEffects : List (String × C0VC.Lib.Effect) := []
+
+def Config.effectOf (cfg : Config) (fname : String) : Option C0VC.Lib.Effect :=
+  cfg.libEffects.lookup fname
+
+/-- Library functions whose results depend only on their arguments and memory. -/
+def Config.isLibFunction (cfg : Config) (fname : String) : Bool :=
+  match cfg.effectOf fname with
+  | some .pure | some .readsMemory => true
+  | _ => false
 
 /-!
 The heap is split into one map per kind of memory location (Burstall-Bornat):
@@ -450,7 +462,35 @@ private def zeroRows (span? : Option SrcSpan) (elemTau : CTau) : M (List (String
   -- Strings are opaque, so string cells start out unconstrained.
   pure (cells.filterMap fun (heap, tau) => (zeroMaps.lookup tau).map (heap, ·))
 
+/-- Where a precondition was written, for messages at a call. -/
+private def declaredAt (callSpan? reqSpan? : Option SrcSpan) : String :=
+  match reqSpan? with
+  | some span =>
+      if callSpan?.map (·.fileName) == some span.fileName then s!" (declared at line {span.startLoc.line})"
+      else s!" (declared in {span.fileName})"
+  | none => ""
+
 mutual
+/-- The longest string literal whose characters are described to the solver. -/
+def maxDescribedLiteral : Nat := 64
+
+/--
+What the program can observe of a string literal through <string>: its length
+and its characters. Empty without <string>.
+-/
+private def stringLitFacts (str : Expr) (lit : String) : M (List Expr) := do
+  let fns := (← get).specFns
+  let lengthFact := match fns.get? "string_length" with
+    | some len => [Expr.eq (.fnCall len [str]) (.intLit lit.length)]
+    | none => []
+  let charFacts := match fns.get? "string_charat" with
+    | some charat =>
+        if lit.length > maxDescribedLiteral then []
+        else lit.toList.zipIdx.map fun (c, i) =>
+          Expr.eq (.fnCall charat [str, .intLit i]) (.intLit c.toNat)
+    | none => []
+  pure (lengthFact ++ charFacts)
+
 def lowerExpr (e : CExpr) : M (List Pre × Expr) := do
   let span := e.span
   match h : e.node with
@@ -461,13 +501,14 @@ def lowerExpr (e : CExpr) : M (List Pre × Expr) := do
   | .falseLit => pure ([], .boolLit false)
   | .null => pure ([], .null)
   | .result => pure ([], .var (← get).cfg.resultName)
-  | .stringLit _ =>
+  | .stringLit lit =>
       if (← get).inSpec then
         fail "string literals are not supported in contracts" span
       else
         let _ ← lowerTau span .string
         let tmp ← freshTemp "str" .string
-        pure ([.stmt (.declare tmp .string), .stmt (.havoc tmp)], .var tmp)
+        pure ([.stmt (.declare tmp .string), .stmt (.havoc tmp)] ++
+          (← stringLitFacts (.var tmp) lit).map (.stmt ∘ .assume), .var tmp)
   | .hastag => fail "\\hastag is not supported by the verifier" span
   | .binop op lhs rhs => do
       let (pl, l) ← lowerExpr lhs
@@ -611,9 +652,7 @@ def lowerCall (span? : Option SrcSpan) (fname : String) (args : List CExpr) (ret
   let (pre, argExprs) ← sequenceOperands lowered
   let σ := (sig.params.map (·.2.1)).zip argExprs
   let preconditions ← sig.requires.mapM fun (req, reqSpan?) => do
-    let declared := match reqSpan? with
-      | some span => s!" (declared at line {span.startLoc.line})"
-      | none => ""
+    let declared := declaredAt span? reqSpan?
     obligation "precondition" s!"precondition of `{fname}`{declared} may not hold" span? (req.subst σ)
   match retTau with
   | .void =>
@@ -643,9 +682,7 @@ def lowerSpecCall (span? : Option SrcSpan) (fname : String) (sig : FnSig) (args 
   let argExprs := lowered.map (·.2)
   let σ := (sig.params.map (·.2.1)).zip argExprs
   let preconditions ← sig.requires.mapM fun (req, reqSpan?) => do
-    let declared := match reqSpan? with
-      | some span => s!" (declared at line {span.startLoc.line})"
-      | none => ""
+    let declared := declaredAt span? reqSpan?
     obligation "precondition" s!"precondition of `{fname}`{declared} may not hold" span? (req.subst σ)
   -- The heap maps the function reads are added once they are known.
   pure (lowered.flatMap (·.1) ++ preconditions, .fnCall fnName argExprs)
@@ -962,10 +999,12 @@ def closeOverCalls (items : List String) (nodes : List (String × List String ×
 Each procedure's `modifies` set, closed over the call graph. A procedure
 without a body is a header function, which may modify any memory.
 -/
-private def computeModifies (heapNames : List String) (procs : List (String × Option (List Stmt))) :
+private def computeModifies (heapNames : List String) (procs : List (String × Option (List Stmt)))
+    (keepsMemory : String → Bool) :
     Std.HashMap String (List String) :=
   closeOverCalls heapNames <| procs.map fun (name, body) =>
-    let (mods, calls) := (body.map (effectsOf heapNames)).getD (heapNames, [])
+    let unknown := if keepsMemory name then [] else heapNames
+    let (mods, calls) := (body.map (effectsOf heapNames)).getD (unknown, [])
     (name, mods, calls)
 
 /-! ## Programs -/
@@ -1076,12 +1115,13 @@ private def isAlloc (e : CExpr) : Bool :=
 /--
 Functions that neither write memory nor allocate, directly or through calls.
 Header functions are never pure: they are C code, which may write memory or
-return different results for the same arguments.
+return different results for the same arguments. Library functions declared
+pure are the exception.
 -/
-def pureFunctions (program : C0VC.TypedAst.Program) : Std.HashSet String := Id.run do
+def pureFunctions (cfg : Config) (program : C0VC.TypedAst.Program) : Std.HashSet String := Id.run do
   let info := program.map fun f =>
     let exprs := f.body.flatMap C0VC.TypedAst.Stm.exprs
-    let direct := f.external || f.body.any stmWritesMemory || exprs.any (·.any isAlloc)
+    let direct := (f.external && !cfg.isLibFunction f.fname) || f.body.any stmWritesMemory || exprs.any (·.any isAlloc)
     (f.fname, direct, exprs.flatMap C0VC.TypedAst.TypedExpr.callees)
   let mut pureFns : Std.HashSet String :=
     Std.HashSet.ofList (info.filterMap fun (name, direct, _) => if direct then none else some name)
@@ -1288,11 +1328,12 @@ The heap maps each procedure reads, closed over calls; keyed by procedure
 name. A function without a body is assumed to read every heap map.
 -/
 private def computeReads (heapNames : List String) (fnToProc : Std.HashMap String String)
-    (procs : List (String × Option (List Stmt))) : Std.HashMap String (List String) := Id.run do
+    (procs : List (String × Option (List Stmt))) (readsNothing : String → Bool) :
+    Std.HashMap String (List String) := Id.run do
   let readable := heapNames.filter (· != nextRefName)
   let direct := procs.map fun (name, body) =>
     match body with
-    | none => (name, readable, ([] : List String))
+    | none => (name, if readsNothing name then [] else readable, ([] : List String))
     | some stms =>
         let exprs := stms.flatMap Stmt.exprs
         let vars := exprs.flatMap Expr.freeVars
@@ -1327,7 +1368,26 @@ private def programUsesStrings (program : C0VC.TypedAst.Program) : Bool :=
     f.body.any (fun stm => (stmDeclTaus stm).any isString ||
       (C0VC.TypedAst.Stm.exprs stm).any (·.any (isString ·.tau)))
 
+/--
+Drop the library functions the program never calls, directly or through the
+contracts of library functions it calls, so that unused prototypes such as
+`string_to_chararray` do not bring in the heap model.
+-/
+private def dropUnusedLibFunctions (cfg : Config) (program : C0VC.TypedAst.Program) :
+    C0VC.TypedAst.Program := Id.run do
+  let isLib (f : C0VC.TypedAst.FunctionDef) := f.external && (cfg.effectOf f.fname).isSome
+  let calleesOf (f : C0VC.TypedAst.FunctionDef) : List String :=
+    ((f.body.flatMap C0VC.TypedAst.Stm.exprs) ++ f.annotations.map C0VC.TypedAst.Anno.expr ++
+      f.body.flatMap stmAnnoExprs).flatMap C0VC.TypedAst.TypedExpr.callees
+  let mut used : Std.HashSet String :=
+    Std.HashSet.ofList ((program.filter (!isLib ·)).flatMap calleesOf)
+  for _ in [0:program.length + 1] do
+    used := (program.filter fun f => isLib f && used.contains f.fname).foldl
+      (fun acc f => (calleesOf f).foldl (·.insert ·) acc) used
+  return program.filter fun f => !isLib f || used.contains f.fname
+
 def runWithConfig (cfg : Config) (program : C0VC.TypedAst.Program) : Except String Program := do
+  let program := dropUnusedLibFunctions cfg program
   let structs := program.flatMap (·.structs)
   let layout ← Struct.computeLayout structs
   let usesHeap := programUsesHeap program
@@ -1349,8 +1409,11 @@ def runWithConfig (cfg : Config) (program : C0VC.TypedAst.Program) : Except Stri
         acc.insert f.fname (pickName taken (sanitize f.fname)))
       {}
   let reserved := procNames.fold (fun acc _ name => acc.insert name) baseReserved
-  let pureFns := pureFunctions program
-  let neededFns := contractFunctions program pureFns
+  let pureFns := pureFunctions cfg program
+  -- String literals are described with the <string> functions, so those are
+  -- available to every contract.
+  let libFns := program.filterMap fun f => if f.external && cfg.isLibFunction f.fname then some f.fname else none
+  let neededFns := libFns.foldl (·.insert ·) (contractFunctions program pureFns)
   let specFns : Std.HashMap String String :=
     program.foldl
       (fun acc f =>
@@ -1384,13 +1447,25 @@ def runWithConfig (cfg : Config) (program : C0VC.TypedAst.Program) : Except Stri
       pure (f, sig, body)
     pure (procs, orderFunctions functions)
   let ((lowered, functions), st) ← action.run st0
-  let mods := computeModifies (if usesHeap then heap.names else []) (lowered.map fun (_, sig, body) => (sig.boogieName, body))
+  let effectOfProc (proc : String) : Option C0VC.Lib.Effect :=
+    match lowered.find? (fun (f, sig, _) => sig.boogieName == proc && f.external) with
+    | some (f, _, _) => cfg.effectOf f.fname
+    | none => none
+  let keepsMemory (proc : String) : Bool :=
+    match effectOfProc proc with
+    | some .allocates | none => false
+    | _ => true
+  let readsNothing (proc : String) : Bool :=
+    match effectOfProc proc with
+    | some .pure | some .io => true
+    | _ => false
+  let mods := computeModifies (if usesHeap then heap.names else []) (lowered.map fun (_, sig, body) => (sig.boogieName, body)) keepsMemory
   let fnToProc : Std.HashMap String String :=
     lowered.foldl (fun acc (f, sig, _) => match st.specFns.get? f.fname with
       | some fn => acc.insert fn sig.boogieName
       | none => acc) {}
   let readableHeap := if usesHeap then heap.names else []
-  let procReads := computeReads readableHeap fnToProc (lowered.map fun (_, sig, body) => (sig.boogieName, body))
+  let procReads := computeReads readableHeap fnToProc (lowered.map fun (_, sig, body) => (sig.boogieName, body)) readsNothing
   let fnReads : Std.HashMap String (List String) :=
     functions.foldl
       (fun acc fn =>
@@ -1443,10 +1518,25 @@ def runWithConfig (cfg : Config) (program : C0VC.TypedAst.Program) : Except Stri
         { spec with expr := addHeapArgs fnReads false spec.expr }
       modifies
       body := body.map (·.map (Stmt.mapExprs (addHeapArgs fnReads false))) }
+  -- A pure library function satisfies its contract for all arguments:
+  -- `forall params. requires ==> ensures[\result := f(params)]`.
+  let axioms := lowered.flatMap fun (f, sig, _) =>
+    match cfg.effectOf f.fname, st.specFns.get? f.fname, sig.ret with
+    | some .pure, some fnName, some (_, resultName) =>
+        let binders := sig.params.map fun (tau, name, _) => (name, tau)
+        let app := Expr.fnCall fnName (binders.map (Expr.var ·.1))
+        let pre := (sig.requires.map (·.1)).foldl (fun acc r => mkAnd acc r) (.boolLit true)
+        sig.specs.filterMap fun spec =>
+          if spec.kind == .ensures && spec.label.isSome then
+            let body := mkImplies pre (spec.expr.subst [(resultName, app)])
+            some (addHeapArgs fnReads false (if binders.isEmpty then body else .forall binders body))
+          else none
+    | _, _, _ => []
   pure {
     intModel := cfg.intModel
     usesStrings := st.usesStrings
     globals := if usesHeap then heap.decls else []
+    axioms
     functions
     procedures
     labels := st.labels }

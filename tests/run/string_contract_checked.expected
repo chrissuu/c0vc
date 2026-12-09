@@ -1,0 +1,3 @@
+hey
+stderr: string_contract_checked.c0:8:13: error: @requires annotation failed
+status: abort (SIGABRT)

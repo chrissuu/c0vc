@@ -1,0 +1,28 @@
+// The <string> functions. Expected: each result printed, then 0.
+#use <string>
+#use <conio>
+
+int main() {
+  string s = string_join("Hello, ", "world");
+  println(s);
+  printint(string_length(s)); println("");
+  printint(string_length("")); println("");
+  printchar(string_charat(s, 7)); println("");
+  println(string_sub(s, 7, 12));
+  println(string_sub(s, 3, 3));
+  println(string_fromint(-2147483648));
+  println(string_fromint(0));
+  println(string_frombool(true));
+  println(string_frombool(false));
+  println(string_fromchar('z'));
+  println(string_tolower("MiXeD 123"));
+  printbool(string_equal("abc", string_join("ab", "c"))); println("");
+  printbool(string_equal("abc", "abd")); println("");
+  printint(string_compare("abc", "abd")); println("");
+  printint(string_compare("b", "a")); println("");
+  printint(string_compare("same", "same")); println("");
+  printint(string_compare("", "a")); println("");
+  printint(char_ord('A')); println("");
+  printchar(char_chr(97)); println("");
+  return 0;
+}
